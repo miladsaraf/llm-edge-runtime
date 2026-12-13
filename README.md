@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://github.com/datanito/llm-edge-runtime/actions/workflows/ci.yml"><img src="https://github.com/datanito/llm-edge-runtime/actions/workflows/ci.yml/badge.svg" alt="tests"></a>
-  <img src="https://img.shields.io/badge/version-0.12.6-2563eb?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-0.12.7-2563eb?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/python-3.9%2B-3776ab?style=flat-square" alt="Python">
   <img src="https://img.shields.io/badge/license-Apache--2.0-green?style=flat-square" alt="Apache-2.0">
   <img src="https://img.shields.io/badge/runtime%20dependencies-zero-brightgreen?style=flat-square" alt="Zero runtime dependencies">
@@ -45,6 +45,8 @@ llama-server -m datanito-oss-1-1.5b-iq4_xs.gguf --mmproj datanito-oss-1-1.5b.mmp
 **3. Install and run the runtime:**
 
 ```bash
+curl -fsSL https://raw.githubusercontent.com/datanito/llm-edge-runtime/main/install.sh | sh
+# …or manually:
 pip install git+https://github.com/datanito/llm-edge-runtime.git
 llm-edge doctor   # hardware, RAM plan, recommended backend command
 llm-edge up --backend llamacpp --endpoint http://127.0.0.1:8080 --model datanito-oss-1:1.5b-iq4_xs
@@ -80,6 +82,16 @@ The runtime adds no GPU work of its own — speed comes from reuse and routing: 
 
 - **Datanito-OSS-1 1.5B (ready):** [Hugging Face](https://huggingface.co/datanito/Datanito-OSS-1-1.5B) — IQ4_XS GGUF + vision projector. This is the release to use today; the runtime defaults to it.
 - Any model your backend already serves works too (`--model <name>`); see [docs/DISTRIBUTION-AND-MODEL-CARD.md](docs/DISTRIBUTION-AND-MODEL-CARD.md) for the honest distribution status and [docs/LAUNCH.md](docs/LAUNCH.md) for the publish/marketing kit.
+
+## FAQ
+
+**What hardware do I need?** The bundled 1.5B (IQ4_XS) runs on any modern laptop — it was built and verified on a 16 GB Apple Silicon machine, and equally fits smaller budgets via the Eco governor. Bigger models you serve yourself follow your backend's memory rules (llama.cpp partial offload `-ngl` splits layers between GPU and system RAM).
+
+**Is anything sent to the cloud?** No — inference, memory, and tools are local. Network egress happens only when you invoke web search/fetch or download a model.
+
+**Why is it fast for a gateway?** `cache_prompt` KV reuse across turns, an exact-match prompt cache, effort routing (reasoning tokens only when they help), a hard reasoning budget, and q8_0 KV cache with flash attention — the measured numbers above are from this stack, not the raw engine alone.
+
+**Can my existing tools/agents use it?** Yes — anything that speaks the OpenAI API can point at `http://127.0.0.1:8787/v1`, and Agent mode tools are also offered to API clients that pass `tools` natively.
 
 ## Limits
 

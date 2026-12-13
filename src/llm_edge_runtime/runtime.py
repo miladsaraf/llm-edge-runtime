@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import re
 import time
+from datetime import date as _date
 from dataclasses import asdict, dataclass, field
 from typing import Any, Iterator, Optional, Protocol
 
@@ -218,7 +219,7 @@ def _fit_context(messages: list[dict[str, Any]], max_tokens: int) -> tuple[list[
             total += 1024 * len(m.get("images") or [])
         return total
 
-    if estimate(messages) <= max_tokens:
+    if estimate(messages) <= max_tokens and sum(1 for m in messages if m.get("role") != "system") <= 16:
         return messages, False
 
     system = [m for m in messages if m.get("role") == "system"]
@@ -232,6 +233,9 @@ def _fit_context(messages: list[dict[str, Any]], max_tokens: int) -> tuple[list[
             anchor.append(convo[1])
     recent = convo[len(anchor):]
     dropped = False
+    if len(recent) > 14:
+        recent = recent[-14:]
+        dropped = True
     # Drop whole user(+assistant) turns from the front of `recent` only.
     while recent and estimate(system + anchor + recent) > max_tokens:
         drop = 0
@@ -338,7 +342,7 @@ def _compose_system(messages: list[dict[str, Any]], memory_store: Optional[Memor
     # Identity is always first; caller-supplied system messages follow it, then
     # skills and memory. Emitting a single system message keeps every chat
     # template (including strict ones) honoring the identity.
-    sys_parts: list[str] = [DATANITO_IDENTITY]
+    sys_parts: list[str] = [DATANITO_IDENTITY, f"Today's date is {_date.today().strftime('%A, %B %d, %Y')}. Use it when the user asks about today, dates, or recency."]
     rest: list[dict[str, Any]] = []
     for m in messages:
         if m.get("role") == "system":
@@ -369,7 +373,22 @@ def _compose_system(messages: list[dict[str, Any]], memory_store: Optional[Memor
             "the question needs current or external facts you cannot know directly, and name the sources. "
             "Never search for greetings, small talk, creative writing, code, or math."
         )
-    composed: list[dict[str, Any]] = [{"role": "system", "content": "\n\n".join(sys_parts)}] + rest
+    # Long chats degrade small models twice over: old filler/echo replies()
+    # teach repetition, and very long histories bury the current request.
+    # Drop bad assistant turns and consecutive duplicates before composing.
+    cleaned_rest: list[dict[str, Any]] = []
+    _prev_norm = ""
+    for _m in rest:
+        if _m.get("role") == "assistant" and not _m.get("tool_calls"):
+            _c = str(_m.get("content") or "")
+            if _is_generic_refusal(_c) or _is_memory_echo(_c) or (_c.strip() and len(_c) < 220 and _GENERIC_FILLER_RE.search(_c)):
+                continue
+            _norm = re.sub(r"\s+", " ", _c.strip().lower())
+            if _norm and _norm == _prev_norm:
+                continue
+            _prev_norm = _norm
+        cleaned_rest.append(_m)
+    composed: list[dict[str, Any]] = [{"role": "system", "content": "\n\n".join(sys_parts)}] + cleaned_rest
     pii_total = 0
     if skill_registry:
         for m in composed:
@@ -433,6 +452,8 @@ def _is_generic_refusal(reply: str) -> bool:
     text = (reply or "").strip()
     if not text:
         return False
+    if text.strip().lower() == "<answer>":
+        return True
     if re.fullmatch(r"\s*<(tools|name|username|user)>.*?</\1>\s*", text, flags=re.S):
         return True
     if len(text) >= 160:
@@ -867,6 +888,17 @@ def _unwrap_structured_reply(text: str) -> str:
     user did not ask for JSON, present the content as a normal document.
     """
     raw = (text or "").strip()
+    if "<markdown>" in raw.lower():
+        raw = re.sub(r"</?markdown[^>]*>", "", raw, flags=re.I).strip()
+    if "<answer>" in raw:
+        _am = re.search(r"<answer>(.*?)</answer>", raw, flags=re.S | re.I)
+        if _am:
+            raw = _am.group(1).strip()
+        else:
+            stripped = re.sub(r"^\s*<answer>\s*", "", raw, flags=re.I).strip()
+            if stripped:
+                raw = stripped
+            # bare "<answer>" only: fall through so refusal detection sees it
     if "<tools>" in raw:
         cleaned = re.sub(r"<tools>.*?</tools>", "", raw, flags=re.S).strip()
         if cleaned:
@@ -877,7 +909,7 @@ def _unwrap_structured_reply(text: str) -> str:
             converted = _html_to_markdown(raw)
             if converted:
                 return converted
-        return text
+        return raw
     obj: Any = None
     try:
         obj = json.loads(raw)
@@ -964,7 +996,28 @@ def _dedupe_sentences(text: str) -> str:
         kept.append(part)
         if norm:
             last_norm = norm
-    return "".join(kept).strip()
+    return _break_phrase_loops("".join(kept).strip())
+
+
+def _break_phrase_loops(text: str) -> str:
+    """Truncate degenerate phrase repetition loops ('AI, AI, AI, AI ...')."""
+    words = (text or "").split()
+    if len(words) < 16:
+        return text
+    lowered = [w.strip(",.;:!?").lower() for w in words]
+    for plen in (1, 2, 3, 4, 5, 6):
+        i = 0
+        while i + plen * 4 <= len(lowered):
+            chunk = lowered[i:i + plen]
+            reps = 1
+            j = i + plen
+            while j + plen <= len(lowered) and lowered[j:j + plen] == chunk:
+                reps += 1
+                j += plen
+            if reps >= 4:
+                return " ".join(words[:i + plen])
+            i += 1
+    return text
 
 
 def strip_identity_preamble(reply: str, last_user: str = "") -> str:

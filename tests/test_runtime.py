@@ -446,3 +446,19 @@ def test_dedupe_language_lock_and_filler():
     assert _conversation_language(msgs2) == "English"
     assert _is_generic_filler("How can I help you today?", "bir yazi yaz benim icin")
     assert not _is_generic_filler("How can I help you today?", "hi")
+
+
+def test_answer_tag_and_history_sanitize():
+    from llm_edge_runtime.runtime import _unwrap_structured_reply, _is_generic_refusal, _compose_system
+    assert _unwrap_structured_reply("<answer>Real text.</answer>") == "Real text."
+    assert _is_generic_refusal("<answer>") is True
+    msgs = [
+        {"role": "user", "content": "hello writer"},
+        {"role": "assistant", "content": "How can I help you today?"},
+        {"role": "assistant", "content": "How can I help you today?"},
+        {"role": "user", "content": "write about AI"},
+    ]
+    composed, _ = _compose_system(msgs, None, None, None)
+    texts = [str(m.get("content", "")) for m in composed]
+    assert not any("How can I help you today?" == t.strip() for t in texts)
+    assert any("Today's date is" in str(m.get("content", "")) for m in composed if m.get("role") == "system")

@@ -862,11 +862,16 @@
       return;
     }
     els.chatListEmpty.classList.add('hidden');
+    const titleCounts = new Map();
     const rowHtml = c => {
+      const baseTitle = c.title || 'New chat';
+      const seen = (titleCounts.get(baseTitle) || 0) + 1;
+      titleCounts.set(baseTitle, seen);
+      const displayTitle = seen > 1 ? `${baseTitle} (${seen})` : baseTitle;
       const selected = state.selectedChats.has(c.id);
       return `<div class="chat-item${c.id === state.currentChatId ? ' active' : ''}${selected ? ' selecting' : ''}" data-id="${escapeHtml(c.id)}" role="listitem" title="${escapeHtml(c.title || 'New chat')}" aria-selected="${selected}">
         <span class="chat-dot"></span>
-        <span class="chat-title">${escapeHtml(c.title || 'New chat')}</span>
+        <span class="chat-title">${escapeHtml(displayTitle)}</span>
         <span class="row-btns">
           <button class="row-btn pin${c.pinned ? ' pinned-on' : ''}" data-pin="${escapeHtml(c.id)}" title="${c.pinned ? 'Unpin' : 'Pin to top'}" aria-label="${c.pinned ? 'Unpin' : 'Pin'}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#bookmark"></use></svg></button>
           <button class="row-btn rename" data-rename="${escapeHtml(c.id)}" title="Rename" aria-label="Rename"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#pencil"></use></svg></button>

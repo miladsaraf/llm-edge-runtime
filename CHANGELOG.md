@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.7
+- Long conversations handled better: the model now receives an optimized window (opening exchange anchor + most recent turns, capped at 16 messages) instead of the entire transcript, generic filler/echo assistant turns are filtered out of history so they cannot teach repetition, and consecutive duplicate assistant replies are dropped. This targets the mid-conversation confusion and repetition loops seen in long chats.
+- Today's date is injected into every system prompt so recency questions are grounded.
+- Markup leaks cleaned: `<answer>...</answer>` wrappers are unwrapped, bare `<answer>`/`<tools>` schema dumps are treated as bad replies and retried, `<markdown>` wrappers are stripped then HTML-to-Markdown conversion applies, and degenerate phrase repetition loops ("AI, AI, AI...") are truncated at the loop point.
+- Sidebar polish: bulk-select uses a proper check-square icon, duplicate chat titles get (2)/(3) suffixes, row buttons are slightly larger, and sidebar scrollbars are thin/custom instead of the chunky native bar.
+- One-line installer (`install.sh`, curl-pipe ready) and an FAQ section (hardware, privacy, speed, agent/API compatibility) in the README.
+- NOTICE now states unregistered-trademark status explicitly. Tests: 46 passing.
+
 ## 0.12.6
 - Chat answers are Markdown, not raw HTML: replies written as HTML blocks are converted server-side (headings, lists, emphasis, links) before storage/display, and the prompt forbids raw HTML in chat answers unless HTML code/a file was requested. Fenced code blocks are left untouched.
 - Reasoning/answer mismatch handled: Turkish deferred questions ("yazabilir miyim?", "ister misin?") and Turkish creation verbs are now detected, so a reasoning trace that understood the task but answered with a permission question gets a corrective retry instead of shipping the deflection.

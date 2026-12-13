@@ -243,6 +243,10 @@ p { text-wrap: pretty; }
 }
 .search-wrap input::placeholder { color: var(--faint); }
 
+.side-nav::-webkit-scrollbar, .side-list::-webkit-scrollbar, .chat-list::-webkit-scrollbar { width: 8px; }
+.side-nav::-webkit-scrollbar-thumb, .side-list::-webkit-scrollbar-thumb, .chat-list::-webkit-scrollbar-thumb { background: var(--panel-4); border-radius: 4px; }
+.side-nav::-webkit-scrollbar-track, .side-list::-webkit-scrollbar-track, .chat-list::-webkit-scrollbar-track { background: transparent; }
+
 .side-nav {
   flex: 1; min-height: 0; overflow-y: auto;
   display: flex; flex-direction: column;
@@ -296,7 +300,7 @@ p { text-wrap: pretty; }
 .chat-item .row-btns { display: none; gap: var(--space-25); flex: none; }
 .chat-item:hover .row-btns { display: flex; }
 .row-btn {
-  width: 24px; height: 24px; border-radius: var(--r-md);
+  width: 26px; height: 26px; border-radius: var(--r-md);
   display: grid; place-items: center;
   color: var(--faint);
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
