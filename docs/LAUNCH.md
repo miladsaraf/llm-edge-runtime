@@ -57,7 +57,7 @@ Yes — Hugging Face is the right home for the model: it's where GGUF users, lla
 - Product Hunt (one launch day, team ready to reply all day)
 - Awesome-list submissions: `awesome-llm`, local-ai lists, MCP/agent lists (tools story fits)
 
-**7-day sequence:** Day 0 push repos + HF + README/demo assets → Day 1 video live + X/LinkedIn → Day 2 HN Show → Day 3 Reddit LocalLLaMA → Day 4–5 replies/fixes from feedback (ship a visibly responsive 0.12.6) → Day 6 Product Hunt → Day 7 roundup post (what people said, what you fixed). Momentum beats a single spike; reply to *everything* in week one.
+**Release timing (Germany/EU audience):** push GitHub **Tuesday 10:00 CET** (EU dev morning; HF model is already live so links resolve) → X/LinkedIn teaser Tue 12:00 → **HN Show Tue 16:00 CET** (09:00 PT overlap) → **r/LocalLLaMA Tue 19:00 CET** (EU evening + US afternoon) → Product Hunt Wed (US morning) if used. Reply to everything in week one; ship a fast follow-up release from feedback. Momentum beats a single spike.
 
 **Messaging pillars (rotate, don't dump all at once):**
 1. *Private by architecture* — everything local, memory on your disk.

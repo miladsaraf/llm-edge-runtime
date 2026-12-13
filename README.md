@@ -16,6 +16,8 @@ A private local AI workstation by <a href="https://datanito.com">Datanito</a> �
 
 <p align="center"><img src="assets/demo.gif" alt="LLM Edge Runtime demo: chatting and switching conversations" width="100%"></p>
 
+<p align="center"><a href="assets/demo.webm">Watch the 23-second demo (WebM)</a></p>
+
 ## What it does
 
 LLM Edge Runtime sits in front of your local model server (llama.cpp, Ollama or vLLM) and turns it into a complete workstation:
@@ -71,6 +73,17 @@ print(client.chat.completions.create(
 The runtime adds no GPU work of its own — speed comes from reuse and routing: `cache_prompt` KV reuse across turns, an exact-match prompt cache (repeat questions answer in ~0.0s), effort routing that skips reasoning tokens on simple prompts, and a RAM governor (q8_0 KV cache, flash attention, plan-sized batches). On a 16 GB Apple Silicon machine the bundled 1.5B answers simple turns in ~1s and generates at roughly **40–60 tok/s**; long-form writing and images are slower. The same stack runs on **NVIDIA (CUDA), AMD, Intel GPUs, and CPU-only machines** through llama.cpp — the governor detects RAM/VRAM and sizes budgets accordingly. The gateway's own overhead with the demo backend (no model) is measured below — reproduce with `python benchmarks/bench.py`:
 
 <p align="center"><img src="assets/benchmark.svg" alt="Measured overhead" width="100%"></p>
+
+## How it compares
+
+| | LLM Edge Runtime | Raw llama.cpp server | Cloud chatbots |
+| :-- | :-- | :-- | :-- |
+| Runs 100% on your hardware | Yes | Yes | No |
+| Persistent memory & projects | Built in | No | Platform-dependent |
+| Agent file tools with permission prompts | Yes | No | Varies / none |
+| Vision (images) | Yes | With projector | Yes |
+| Web search built in | Yes | No | Yes |
+| Cost after download | $0 | $0 | Subscription / per-token |
 
 ## Security & privacy
 
