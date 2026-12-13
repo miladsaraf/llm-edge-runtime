@@ -158,7 +158,7 @@
 
     // Shortcuts & bulk
     'shortcutsModal', 'shortcutsClose',
-    'chatsToggle', 'bulkChatBtn', 'chatBulkBar', 'sidebarBackdrop',
+    'chatsToggle', 'bulkChatBtn', 'deleteAllChatsBtn', 'chatBulkBar', 'sidebarBackdrop',
   ].forEach(id => bind(id));
 
   // ─────────────────────────────────────────────────────────────
@@ -447,6 +447,8 @@
     permission(approved) { return this.post('/v1/files/permission', { approved }); },
     deleteChat(id) { return this.del(`/v1/chats/${encodeURIComponent(id)}`); },
     deleteChats(ids) { return this.post('/v1/chats/bulk-delete', { ids }); },
+    renameProject(from, to) { return this.post('/v1/projects/rename', { from, to }); },
+    deleteProject(name) { return this.post('/v1/projects/delete', { name }); },
     memories(scope = '', q = '', pinned = false) { return this.get(`/v1/memories?scope=${encodeURIComponent(scope)}&q=${encodeURIComponent(q)}&pinned=${pinned ? 1 : 0}`); },
     upsertMemory(key, value, scope, pinned) { return this.post('/v1/memories', { key, value, scope, pinned }); },
     remember(text, scope, pinned) { return this.post('/v1/memories/remember', { text, scope, pinned }); },
@@ -948,7 +950,10 @@
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#folder"></use></svg>
         <span class="proj-name">${escapeHtml(p.name)}</span>
         <span class="proj-count">${p.count || ''}</span>
-        ${p.count ? '' : '<button class="proj-del" title="Remove">×</button>'}
+        <span class="row-btns proj-btns">
+          <button class="row-btn" data-proj-rename="${escapeHtml(p.name)}" title="Rename project" aria-label="Rename project"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#pencil"></use></svg></button>
+          <button class="row-btn danger" data-proj-delete="${escapeHtml(p.name)}" title="Delete project (chats move to Global)" aria-label="Delete project"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#trash"></use></svg></button>
+        </span>
       </div>`).join('');
   }
 
@@ -1656,19 +1661,46 @@
     ['/search <query>', 'Web search'],
   ];
 
+  const MENTIONS = [
+    ['@search ', 'Web search'],
+    ['@web ', 'Fetch a web page'],
+    ['@pii-shield ', 'PII Shield · redact secrets & personal data'],
+    ['@rag-eval ', 'RAG Eval Gate · citation checks'],
+    ['@approval ', 'Agent Approval · human sign-off'],
+    ['@pqc ', 'PQC CBOM · post-quantum crypto review'],
+  ];
+
   function renderPalette(filter = '') {
     const f = String(filter || '').toLowerCase();
-    const items = PALETTE.filter(([cmd]) => cmd.toLowerCase().includes(f));
+    const source = state.paletteMode === 'mention' ? MENTIONS : PALETTE;
+    const items = source.filter(([cmd]) => cmd.trim().toLowerCase().includes(f));
     if (!items.length) { hidePalette(); return; }
     state.paletteIndex = Math.min(state.paletteIndex, items.length - 1);
-    els.palette.innerHTML = items.map(([cmd, desc], i) => `<div class="pal-item${i === state.paletteIndex ? ' sel' : ''}" data-cmd="${escapeHtml(cmd)}"><span class="pal-cmd">${escapeHtml(cmd)}</span><span class="pal-desc">${escapeHtml(desc)}</span></div>`).join('');
+    els.palette.innerHTML = items.map(([cmd, desc], i) => `<div class="pal-item${i === state.paletteIndex ? ' sel' : ''}" data-cmd="${escapeHtml(cmd)}"><span class="pal-cmd">${escapeHtml(cmd.trim())}</span><span class="pal-desc">${escapeHtml(desc)}</span></div>`).join('');
   }
 
-  function showPalette(filter = '') {
+  function showPalette(filter = '', mode = 'cmd') {
+    state.paletteMode = mode;
     state.paletteOpen = true;
     state.paletteIndex = 0;
     els.palette.classList.remove('hidden');
     renderPalette(filter);
+  }
+
+  function applyMention(token) {
+    const box = els.promptBox;
+    if (!box) return;
+    const cursor = box.selectionStart ?? box.value.length;
+    const upto = box.value.slice(0, cursor);
+    const m = upto.match(/(^|\s)(@[\w-]*)$/);
+    const start = m ? cursor - m[2].length : cursor;
+    box.value = box.value.slice(0, start) + token + box.value.slice(cursor);
+    hidePalette();
+    box.focus();
+    const pos = start + token.length;
+    box.selectionStart = box.selectionEnd = pos;
+    autoGrow();
+    renderModeChips();
   }
 
   function hidePalette() {
@@ -1689,6 +1721,7 @@
     const item = items[state.paletteIndex] || items[0];
     if (!item) return;
     const cmd = item.dataset.cmd;
+    if (state.paletteMode === 'mention') { applyMention(cmd); return; }
     hidePalette();
     if (els.promptBox) { els.promptBox.value = ''; autoGrow(); }
     handleCommand(cmd);
@@ -2357,8 +2390,12 @@
   function syncComposerHint() {
     autoGrow();
     renderModeChips();
-    const v = els.promptBox.value;
-    if (v.startsWith('/') && !v.includes(' ')) showPalette(v.slice(1));
+    const box = els.promptBox;
+    const v = box.value;
+    const cursor = box.selectionStart ?? v.length;
+    const mm = v.slice(0, cursor).match(/(^|\s)(@[\w-]*)$/);
+    if (mm) { showPalette(mm[2].slice(1), 'mention'); return; }
+    if (v.startsWith('/') && !v.includes(' ')) showPalette(v.slice(1), 'cmd');
     else hidePalette();
   }
 
@@ -2419,9 +2456,26 @@
 
     // Bulk
     if (els.bulkChatBtn) els.bulkChatBtn.onclick = () => { state.bulkMode = !state.bulkMode; renderChatList(); };
+    if (els.deleteAllChatsBtn) els.deleteAllChatsBtn.onclick = async () => {
+      let all = state.chats || [];
+      try { const fresh = await api.chats('', ''); all = fresh.chats || all; } catch {}
+      if (!all.length) { toast('No chats to delete'); return; }
+      const ok = await askConfirm('Delete all chats', `Permanently delete all ${all.length} chats? This cannot be undone.`, 'Delete all');
+      if (!ok) return;
+      try {
+        await api.deleteChats(all.map(c => c.id));
+        state.selectedChats.clear();
+        resetTranscript();
+        await loadChats();
+        await loadProjects();
+        toast(`Deleted ${all.length} chats`, 'ok');
+      } catch { toast('Delete all failed', 'err'); }
+    };
     document.addEventListener('click', e => {
       const bulkDel = e.target.closest('[data-bulk-delete]');
       const bulkCancel = e.target.closest('[data-bulk-cancel]');
+      const bulkAll = e.target.closest('[data-bulk-all]');
+      if (bulkAll) { (state.chats || []).forEach(c => state.selectedChats.add(c.id)); renderChatList(); return; }
       if (bulkDel) { bulkDeleteChats(); }
       if (bulkCancel) { state.selectedChats.clear(); renderChatList(); }
     });
@@ -2429,6 +2483,43 @@
     // Projects
     els.newProjectBtn.onclick = promptNewProject;
     els.projectList.addEventListener('click', async e => {
+      const projRename = e.target.closest('[data-proj-rename]');
+      if (projRename) {
+        e.stopPropagation();
+        const from = projRename.dataset.projRename;
+        const to = await askText('Rename project', from);
+        if (to && to.trim() && to.trim() !== from) {
+          try {
+            await api.renameProject(from, to.trim());
+            if (state.projectFilter === from) state.projectFilter = to.trim();
+            if ((state.extraProjects || []).includes(from)) {
+              state.extraProjects = state.extraProjects.map(x => x === from ? to.trim() : x);
+              writeLS(LS.projects, state.extraProjects);
+            }
+            await loadProjects();
+            await loadChats();
+            toast(`Project renamed to ${to.trim()}`, 'ok');
+          } catch { toast('Rename failed', 'err'); }
+        }
+        return;
+      }
+      const projDelete = e.target.closest('[data-proj-delete]');
+      if (projDelete) {
+        e.stopPropagation();
+        const name = projDelete.dataset.projDelete;
+        const ok = await askConfirm('Delete project', `Move all chats in "${name}" to Global? Chats are kept.`, 'Delete project');
+        if (!ok) return;
+        try {
+          await api.deleteProject(name);
+          state.extraProjects = (state.extraProjects || []).filter(x => x !== name);
+          writeLS(LS.projects, state.extraProjects);
+          if (state.projectFilter === name) state.projectFilter = '';
+          await loadProjects();
+          await loadChats();
+          toast(`Project ${name} deleted`, 'ok');
+        } catch { toast('Delete project failed', 'err'); }
+        return;
+      }
       const del = e.target.closest('.proj-del');
       if (del) {
         e.stopPropagation();
@@ -2588,7 +2679,7 @@
         const v = box.value;
         box.value = kind === 'search'
           ? v.replace(/@search\s+[^\n@]*/i, '')
-          : v.replace(/@web\s+https?:\/\/\S+/i, '');
+          : v.replace(/@web\s+(?:https?:\/\/)?[\w.-]+\.[a-z]{2,}(?:\/\S*)?/i, '');
         box.value = box.value.replace(/[ \t]{2,}/g, ' ').trim();
         box.dispatchEvent(new Event('input', { bubbles: true }));
       }
@@ -2653,6 +2744,12 @@
       closeAttachPopover();
       insertComposerToken('@web ');
     };
+    $$('[data-stack-token]').forEach(btn => {
+      btn.onclick = () => {
+        closeAttachPopover();
+        insertComposerToken(btn.dataset.stackToken);
+      };
+    });
     els.fileInput.onchange = e => { handleFiles(e.target.files); els.fileInput.value = ''; closeAttachPopover(); };
 
     // JSON popover
@@ -2677,6 +2774,7 @@
     els.palette.addEventListener('click', e => {
       const item = e.target.closest('.pal-item');
       if (!item) return;
+      if (state.paletteMode === 'mention') { applyMention(item.dataset.cmd); return; }
       hidePalette();
       if (els.promptBox) { els.promptBox.value = ''; autoGrow(); }
       handleCommand(item.dataset.cmd);

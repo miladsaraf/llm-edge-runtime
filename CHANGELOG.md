@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.9
+- Chat management: one-click **delete all chats** (trash button in the Chats header, with confirmation), **Select all** in bulk mode, and real project management — rename/delete any project from its row (chats move to Global on delete, nothing is lost).
+- Datanito stack, usable from the composer: the + menu gained a "Datanito stack" section (PII Shield, RAG Eval Gate, Agent Approval, PQC CBOM) that inserts the matching `@mention`, and typing `@` opens a type-to-select palette (same keyboard flow as slash commands) for `@search`, `@web` and the stack skills. Mentions activate the corresponding skill for that turn server-side (PII Shield also force-redacts when its module is installed).
+- Tests: 47 passing.
+
 ## 0.12.8
 - Integrations actually work: the Datanito stack cards (llm-pii-shield, rag-eval-gate, agent-approval, pqc-cbom-scan) previously only showed a toast when clicked. Install now runs as a background server-side job (`POST /v1/stack/install`) with a live progress bar and pip log tail in the card; it keeps running even if Settings (or the tab) is closed, and the card flips to Enable/Disable on completion. Enable/Disable now really toggles the corresponding skill via `/v1/stack/toggle`. Detection invalidates import caches so freshly installed packages appear immediately.
 - Verified live: llm-pii-shield and rag-eval-gate installed via the new flow (background job to completion), pii-shield enabled.

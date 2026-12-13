@@ -355,6 +355,19 @@ def _compose_system(messages: list[dict[str, Any]], memory_store: Optional[Memor
         block = skill_registry.render_system_block()
         if block:
             sys_parts.append(block)
+        # @-mentions activate a stack skill for this turn even when it is not
+        # enabled globally (e.g. "@rag-eval check these citations").
+        _last_text = _last_user_text(messages)
+        _mention_tokens = {"@pii-shield": "datanito-pii-shield", "@rag-eval": "datanito-rag-eval",
+                           "@approval": "datanito-agent-approval", "@pqc": "datanito-pqc-cbom"}
+        _extra: list[str] = []
+        for _tok, _sid in _mention_tokens.items():
+            if _tok in _last_text:
+                _spec = skill_registry.get(_sid)
+                if _spec and _spec.enabled is False:
+                    _extra.append(f"- {_spec.name}: {_spec.instruction}")
+        if _extra:
+            sys_parts.append("Skills requested via @mention for this turn:\n" + "\n".join(_extra))
     if memory_store:
         block = memory_store.render_system_block(project_scope=project_scope, query=_last_user_text(messages))
         if block:

@@ -462,3 +462,21 @@ def test_answer_tag_and_history_sanitize():
     texts = [str(m.get("content", "")) for m in composed]
     assert not any("How can I help you today?" == t.strip() for t in texts)
     assert any("Today's date is" in str(m.get("content", "")) for m in composed if m.get("role") == "system")
+
+
+def test_project_rename_delete_and_mention_activation(tmp_path):
+    from llm_edge_runtime.storage import ChatStore
+    from llm_edge_runtime.runtime import _compose_system
+    from llm_edge_runtime.skills import SkillRegistry
+    store = ChatStore(str(tmp_path / "chat.db"))
+    cid = store.create_chat("t", project="Alpha")
+    assert store.rename_project("Alpha", "Beta") == 1
+    assert store.get_chat(cid)["project"] == "Beta"
+    assert store.delete_project("Beta") == 1
+    assert store.get_chat(cid)["project"] == "Global"
+
+    reg = SkillRegistry()
+    assert reg.get("datanito-rag-eval").enabled is False
+    composed, _ = _compose_system(
+        [{"role": "user", "content": "@rag-eval check these citations"}], None, reg, None)
+    assert "Citation" in composed[0]["content"] or "rag" in composed[0]["content"].lower()

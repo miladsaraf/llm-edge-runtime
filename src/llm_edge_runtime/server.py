@@ -366,6 +366,13 @@ def create_server(
                     deleted = store.truncate_after(cid, idx)
                     self._send_json(200, {"ok": True, "deleted": deleted})
                     return
+                if path in ("/v1/projects/rename", "/v1/projects/delete"):
+                    if path.endswith("/rename"):
+                        changed = store.rename_project(str(body.get("from", "")), str(body.get("to", "")))
+                    else:
+                        changed = store.delete_project(str(body.get("name", "")))
+                    self._send_json(200, {"ok": True, "changed": changed})
+                    return
                 if path == "/v1/plan":
                     with state_lock:
                         state["plan"] = build_runtime_plan(hw, mode=str(body.get("mode", "balanced")), max_ram_gb=body.get("max_ram_gb"))

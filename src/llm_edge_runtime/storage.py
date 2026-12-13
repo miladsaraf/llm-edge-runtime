@@ -131,6 +131,22 @@ class ChatStore:
             self._conn.commit()
             return cur.rowcount > 0
 
+    def rename_project(self, old: str, new: str) -> int:
+        new = (new or "").strip()
+        if not new:
+            return 0
+        with self._lock:
+            cur = self._conn.execute("UPDATE chats SET project = ? WHERE project = ?", (new, old))
+            self._conn.commit()
+            return cur.rowcount
+
+    def delete_project(self, name: str) -> int:
+        """Move the project's chats back to Global (chats are kept)."""
+        with self._lock:
+            cur = self._conn.execute("UPDATE chats SET project = 'Global' WHERE project = ?", (name,))
+            self._conn.commit()
+            return cur.rowcount
+
     def set_project(self, chat_id: str, project: str) -> bool:
         project = project.strip() or "Global"
         with self._lock:

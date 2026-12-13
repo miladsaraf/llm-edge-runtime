@@ -55,6 +55,7 @@
             <span>Chats</span>
             <span id="chatCount" class="side-count"></span>
           </button>
+          <button class="mini-btn" id="deleteAllChatsBtn" title="Delete all chats" aria-label="Delete all chats"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#trash"></use></svg></button>
           <button class="mini-btn" id="bulkChatBtn" title="Select chats" aria-label="Select chats"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><use href="/static/icons.svg#select-check"></use></svg></button>
         </div>
         <div id="chatList" class="side-list chat-list" role="list" aria-label="Chats"></div>
@@ -77,6 +78,7 @@
     <div id="chatBulkBar" class="chat-bulk-bar hidden">
       <span class="bulk-count">0 selected</span>
       <div class="bulk-actions">
+        <button class="mini-btn" data-bulk-all>Select all</button>
         <button class="mini-btn" data-bulk-cancel>Cancel</button>
         <button class="mini-btn danger" data-bulk-delete>Delete</button>
       </div>
@@ -250,6 +252,23 @@
         <button type="button" class="attach-opt" id="attachWebBtn">
           <span class="ao-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#globe"></use></svg></span>
           <span class="ao-text"><span class="ao-title">Fetch a web page</span><span class="ao-sub">Pull a URL into context with @web</span></span>
+        </button>
+        <div class="pop-head" style="margin-top:var(--space-100)"><span>Datanito stack</span></div>
+        <button type="button" class="attach-opt" data-stack-token="@pii-shield ">
+          <span class="ao-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#shield"></use></svg></span>
+          <span class="ao-text"><span class="ao-title">PII Shield</span><span class="ao-sub">Redact secrets &amp; personal data · @pii-shield</span></span>
+        </button>
+        <button type="button" class="attach-opt" data-stack-token="@rag-eval ">
+          <span class="ao-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#eye"></use></svg></span>
+          <span class="ao-text"><span class="ao-title">RAG Eval Gate</span><span class="ao-sub">Citation &amp; injection checks · @rag-eval</span></span>
+        </button>
+        <button type="button" class="attach-opt" data-stack-token="@approval ">
+          <span class="ao-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#check"></use></svg></span>
+          <span class="ao-text"><span class="ao-title">Agent Approval</span><span class="ao-sub">Human sign-off for risky actions · @approval</span></span>
+        </button>
+        <button type="button" class="attach-opt" data-stack-token="@pqc ">
+          <span class="ao-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#cpu"></use></svg></span>
+          <span class="ao-text"><span class="ao-title">PQC CBOM Scan</span><span class="ao-sub">Post-quantum cryptography review · @pqc</span></span>
         </button>
         <input type="file" id="fileInput" class="sr-only" multiple accept="image/*,.pdf,.txt,.md,.py,.json,.csv,.js,.ts,.html,.css,.yaml,.yml,.sh,.xml,.svg,.toml,.ini,.log" />
       </div>
