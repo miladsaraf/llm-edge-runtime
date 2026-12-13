@@ -405,6 +405,20 @@ def _parse_brave_results(page: str, max_results: int) -> list[dict[str, str]]:
     return results
 
 
+_AUTO_SEARCH_RE = re.compile(
+    r"\b(latest|current|today|tonight|this week|news|weather|forecast|price of|stock|score|who won|election|release date|breaking)\b",
+    re.I,
+)
+
+
+def needs_auto_search(text: str) -> bool:
+    """True when a question clearly needs fresh web facts (used to inject
+    search results server-side when the client did not ask via @search and
+    no agent web_search tool is in play)."""
+    t = (text or "").strip()
+    return bool(t) and len(t) <= 300 and bool(_AUTO_SEARCH_RE.search(t))
+
+
 def search_web(query: str, max_results: int = 5) -> dict[str, Any]:
     """Keyless web search across multiple engines (Bing, DuckDuckGo, Brave).
 

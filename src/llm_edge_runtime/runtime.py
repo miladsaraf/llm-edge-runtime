@@ -38,7 +38,7 @@ DATANITO_IDENTITY = (
     "You cannot create, inspect, move, or organize files unless file tools are provided; never claim an operation without a successful tool result, never invent file listings, and if tools are unavailable give the content and say it still needs saving (Agent mode can do it directly). "
     "You understand images but cannot generate raster images; make SVG/HTML/CSS visuals as code. "
     "Never invent names, numbers, dates, links, or quotes, and never speak as the user. If unsure about the user, say so in one sentence and ask. "
-    "Match the task type: direct answers, finished drafts, runnable code with a one-line run note, short bullets for lists/plans. Prefer short concrete answers; cite reference sources by name/URL."
+    "Write chat answers in Markdown, never raw HTML markup, unless the user explicitly asks for HTML code or a file. Match the task type: direct answers, finished drafts, runnable code with a one-line run note, short bullets for lists/plans. Prefer short concrete answers; cite reference sources by name/URL."
 )
 
 
@@ -814,6 +814,11 @@ _GENERIC_FILLER_RE = re.compile(
 )
 
 
+def _is_memory_echo(reply: str) -> bool:
+    """Whole reply is just a memory tag like <name>Milad</name>."""
+    return bool(re.fullmatch(r"\s*<(?:name|username|user)>\s*[^<]{1,60}\s*</(?:name|username|user)>\s*", reply or "", flags=re.S))
+
+
 def _is_generic_filler(reply: str, last_user: str) -> bool:
     """A short generic deflection in place of a substantive answer."""
     text = (reply or "").strip()
@@ -868,6 +873,10 @@ def _unwrap_structured_reply(text: str) -> str:
             return cleaned
         return text
     if not raw.startswith("{"):
+        if re.match(r"<(?:!DOCTYPE|html|head|body|h[1-6]|p|ul|ol|div|section|article|header|footer|main|blockquote)[\s>]", raw, re.I):
+            converted = _html_to_markdown(raw)
+            if converted:
+                return converted
         return text
     obj: Any = None
     try:
@@ -883,6 +892,10 @@ def _unwrap_structured_reply(text: str) -> str:
                 body = f"# {title}\n\n{body}"
             return body
         return text
+    if re.match(r"<(?:!DOCTYPE|html|head|body|h[1-6]|p|ul|ol|div|section|article|header|footer|main|blockquote)[\s>]", raw, re.I):
+        converted = _html_to_markdown(raw)
+        if converted:
+            return converted
     m = re.search(r'"content"\s*:\s*"', raw)
     if m:
         frag = raw[m.end():]
@@ -899,6 +912,34 @@ def _unwrap_structured_reply(text: str) -> str:
         if body:
             return body
     return text
+
+
+def _html_to_markdown(text: str) -> str:
+    """Convert a chat reply written in raw HTML blocks to Markdown."""
+    import html as _html
+
+    s = text or ""
+    s = re.sub(r"<(script|style)[^>]*>.*?</\1>", "", s, flags=re.S | re.I)
+    s = re.sub(r"<!DOCTYPE[^>]*>", "", s, flags=re.I)
+    s = re.sub(r"<head[^>]*>.*?</head>", "", s, flags=re.S | re.I)
+    bm = re.search(r"<body[^>]*>(.*)</body>", s, flags=re.S | re.I)
+    if bm:
+        s = bm.group(1)
+    def _inner(fragment: str) -> str:
+        return _html.unescape(re.sub(r"<[^>]+>", "", fragment)).strip()
+    s = re.sub(r"<a[^>]*href=[\"']([^\"']+)[\"'][^>]*>(.*?)</a>", lambda m: f"[{_inner(m.group(2))}]({m.group(1)})", s, flags=re.S | re.I)
+    s = re.sub(r"<(strong|b)[^>]*>(.*?)</\1>", lambda m: "**" + _inner(m.group(2)) + "**", s, flags=re.S | re.I)
+    s = re.sub(r"<(em|i)[^>]*>(.*?)</\1>", lambda m: "*" + _inner(m.group(2)) + "*", s, flags=re.S | re.I)
+    s = re.sub(r"<h([1-6])[^>]*>(.*?)</h\1>", lambda m: "\n" + "#" * int(m.group(1)) + " " + _inner(m.group(2)) + "\n", s, flags=re.S | re.I)
+    s = re.sub(r"<li[^>]*>(.*?)</li>", lambda m: "- " + _inner(m.group(1)) + "\n", s, flags=re.S | re.I)
+    s = re.sub(r"<p[^>]*>(.*?)</p>", lambda m: _inner(m.group(1)) + "\n\n", s, flags=re.S | re.I)
+    s = re.sub(r"<br\s*/?>", "\n", s, flags=re.I)
+    s = re.sub(r"</(?:div|section|article|header|footer|main|ul|ol|blockquote|table|tr)>", "\n", s, flags=re.I)
+    s = re.sub(r"<[^>]+>", "", s)
+    s = _html.unescape(s)
+    s = re.sub(r"[ \t]+\n", "\n", s)
+    s = re.sub(r"\n{3,}", "\n\n", s)
+    return s.strip()
 
 
 def _dedupe_sentences(text: str) -> str:
@@ -1143,13 +1184,14 @@ def generate_reply(
                 {"role": "system", "content": corrective_text},
             ]
             ctk2 = dict(chat_template_kwargs or {})
-            ctk2["enable_thinking"] = False
+            _retry_think = _is_memory_echo(reply)
+            ctk2["enable_thinking"] = _retry_think
             for _r2 in range(3):
                 msg2 = adapter.chat_message(
                     model, to_backend_messages(adapter.name, work2),
                     temperature=min(temperature, 0.5), top_p=top_p, max_tokens=max_tokens,
                     response_format=rf, plan=plan, tools=tools, tool_choice=tool_choice,
-                    enable_thinking=False, chat_template_kwargs=ctk2, extra=sampling,
+                    enable_thinking=_retry_think, chat_template_kwargs=ctk2, extra=sampling,
                 )
                 calls2 = list(msg2.get("tool_calls") or [])
                 if not calls2 and msg2.get("content"):
@@ -1509,6 +1551,7 @@ def stream_reply(*args: Any, **kwargs: Any) -> Iterator[dict[str, Any]]:
     _seen_tools = {}
     final: Optional[dict[str, Any]] = None
     force_no_think = False
+    force_think = False
     honesty_done = False
     fallback_done = False
     _parse_retried = False
@@ -1526,6 +1569,10 @@ def stream_reply(*args: Any, **kwargs: Any) -> Iterator[dict[str, Any]]:
             call_kwargs["enable_thinking"] = False
             if len(call_args) > 21:
                 call_args[21] = False
+        if force_think:
+            call_kwargs["enable_thinking"] = True
+            if len(call_args) > 21:
+                call_args[21] = True
         if force_big_tokens:
             call_kwargs["max_tokens"] = 8192
             if len(call_args) > 8:
@@ -1582,7 +1629,10 @@ def stream_reply(*args: Any, **kwargs: Any) -> Iterator[dict[str, Any]]:
                 work = list(work) + [
                     {"role": "system", "content": corrective},
                 ]
-                force_no_think = True
+                if _is_memory_echo(reply_text):
+                    force_think = True
+                else:
+                    force_no_think = True
                 continue
             if not bad:
                 if reply_text:

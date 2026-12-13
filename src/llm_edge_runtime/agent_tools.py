@@ -45,6 +45,8 @@ def builtin_tool_schemas() -> list[dict[str, Any]]:
            {"source": {"type": "string"}, "destination": {"type": "string"}}, ["source", "destination"]),
         fn("web_search", "Search the web for current information. Use this when the answer needs fresh or external facts (news, releases, prices, people, docs) instead of general knowledge, and cite the sources you use.",
            {"query": {"type": "string"}, "max_results": {"type": "integer"}}, ["query"]),
+        fn("fetch_webpage", "Fetch a web page by URL and return its text. Use to read a specific link the user gave or a search result.",
+           {"url": {"type": "string"}}, ["url"]),
         fn("organize_folder", "Group a folder's files into subfolders by type (images, documents, audio, video, code, archives, other). Dry run by default; set dry_run=false to actually move files.",
            {"path": {"type": "string"}, "dry_run": {"type": "boolean"}}, ["path"]),
     ]
@@ -120,6 +122,12 @@ def execute_tool(name: str, args: Any) -> str:
             if not res.get("ok"):
                 return json.dumps({"error": res.get("error") or "Search failed."})
             return json.dumps({"results": res.get("results", []), "text": str(res.get("text", ""))[:3000]})
+        if name == "fetch_webpage":
+            from .skills import fetch_web_context
+            res = fetch_web_context(str(args.get("url", "")))
+            if not res.get("ok"):
+                return json.dumps({"error": res.get("error") or "Fetch failed."})
+            return json.dumps({"url": res.get("url"), "title": res.get("title", ""), "text": str(res.get("text", ""))[:4000]})
         if name == "list_files":
             target = _resolve(str(args.get("path", "")))
             if not target.is_dir():

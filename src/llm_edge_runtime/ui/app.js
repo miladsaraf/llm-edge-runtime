@@ -377,6 +377,9 @@
       ? `${(res.moves || []).length} planned move${(res.moves || []).length === 1 ? '' : 's'} (dry run — nothing moved)`
       : `${(res.moves || []).length} file${(res.moves || []).length === 1 ? '' : 's'} organized`;
     if (name === 'read_file') return `${res.path || ''} · ${String(res.content || '').length} chars`;
+    if (name === 'append_file') return `Appended ${res.appended_bytes ?? 0} bytes to ${res.path || ''}`;
+    if (name === 'web_search') return `${(res.results || []).length} results`;
+    if (name === 'fetch_webpage') return `${res.url || ''} · ${String(res.text || '').length} chars`;
     return '';
   }
 
@@ -385,6 +388,7 @@
     const labels = {
       list_files: 'Listed files', read_file: 'Read file', write_file: 'Wrote file',
       create_directory: 'Created folder', move_path: 'Moved', organize_folder: 'Organized folder',
+      fetch_webpage: 'Fetched page', web_search: 'Searched the web', append_file: 'Appended to file',
     };
     return calls.map(tc => {
       const name = tc && tc.function ? tc.function.name : (tc.name || 'tool');

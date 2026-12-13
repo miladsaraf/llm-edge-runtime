@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.6
+- Chat answers are Markdown, not raw HTML: replies written as HTML blocks are converted server-side (headings, lists, emphasis, links) before storage/display, and the prompt forbids raw HTML in chat answers unless HTML code/a file was requested. Fenced code blocks are left untouched.
+- Reasoning/answer mismatch handled: Turkish deferred questions ("yazabilir miyim?", "ister misin?") and Turkish creation verbs are now detected, so a reasoning trace that understood the task but answered with a permission question gets a corrective retry instead of shipping the deflection.
+- Memory-echo replies (`<name>Milad</name>` as the whole answer) are detected and retried with thinking enabled — Instant mode echoes, Deep mode blogs; refusals/filler still retry thinking-off. `<tools>` schema dumps are likewise suppressed, stripped, and retried.
+- JSON-shaped answers ({title, content}) are unwrapped into clean titled documents, including truncated JSON salvaged from the content field.
+- Self-serve search: clearly time-sensitive questions (latest/current/today/news/weather/prices/scores) automatically get web results injected server-side when no @search context and no agent tools are in play; agents gained a `fetch_webpage` tool so the model can open links itself. Search/fetch failures are passed to the model as explicit notes instead of silent gaps.
+- Tests: 45 passing. Verified by replaying both reported chats: Turkish and English blog prompts now return full, correctly formatted posts in Instant and Deep/effort modes.
+
 ## 0.12.5
 - No more empty-page flash when loading a chat: the empty state starts hidden, a spinner shows in its place during restore, and the saved theme is applied pre-paint by an inline head script (no dark->light flash either). Verified with timed reload screenshots: the restored conversation in the correct theme is the first thing painted.
 - Tests: 45 passing.

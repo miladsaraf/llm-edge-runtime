@@ -1,7 +1,7 @@
 <p align="center"><img src="assets/banner.svg" alt="LLM Edge Runtime by Datanito" width="100%"></p>
 
 <p align="center">
-  <a href="https://github.com/miladsaraf/llm-edge-runtime/actions/workflows/ci.yml"><img src="https://github.com/miladsaraf/llm-edge-runtime/actions/workflows/ci.yml/badge.svg" alt="tests"></a>
+  <a href="https://github.com/datanito/llm-edge-runtime/actions/workflows/ci.yml"><img src="https://github.com/datanito/llm-edge-runtime/actions/workflows/ci.yml/badge.svg" alt="tests"></a>
   <img src="https://img.shields.io/badge/python-3.9%2B-3776ab?style=flat-square" alt="Python">
   <img src="https://img.shields.io/badge/license-Apache--2.0-green?style=flat-square" alt="Apache-2.0">
   <img src="https://img.shields.io/badge/runtime%20dependencies-zero-brightgreen?style=flat-square" alt="Zero runtime dependencies">
@@ -37,7 +37,7 @@ The numbers below are the gateway's own cost with the built-in `demo` backend (n
 ## Install and run
 
 ```bash
-pip install git+https://github.com/miladsaraf/llm-edge-runtime.git
+pip install git+https://github.com/datanito/llm-edge-runtime.git
 llm-edge doctor                                   # detect hardware, print the RAM plan
 llm-edge up --backend ollama --model llama3.2     # any model your backend already serves
 ```
@@ -90,7 +90,7 @@ trained and slimmed, and [Datanito-OSS-models](https://github.com/miladsaraf/Dat
 | 2 · Grounding | [`rag-eval-gate`](https://github.com/miladsaraf/rag-eval-gate) | Checks RAG answers for citations, numbers and injected instructions |
 | 3 · Oversight | [`agent-approval`](https://github.com/miladsaraf/agent-approval) | Human sign-off for agent tool calls, with a tamper-evident log |
 | Companion | [`pqc-cbom-scan`](https://github.com/miladsaraf/pqc-cbom-scan) | Finds quantum-vulnerable cryptography, exports a CBOM |
-| Companion | [`llm-edge-runtime`](https://github.com/miladsaraf/llm-edge-runtime) | Local OpenAI-compatible gateway with prompt cache and memory |
+| Companion | [`llm-edge-runtime`](https://github.com/datanito/llm-edge-runtime) | Local OpenAI-compatible gateway with prompt cache and memory |
 | Model | [`Datanito-OSS-models`](https://github.com/miladsaraf/Datanito-OSS-models) | Training and release pipeline for Datanito-OSS-1 (shipped: 1.5B IQ4_XS) |
 
 ## License

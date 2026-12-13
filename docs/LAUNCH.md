@@ -4,15 +4,15 @@ Everything needed to publish tomorrow, in order. Nothing here requires new code.
 
 ---
 
-## 1. GitHub: `miladsaraf/llm-edge-runtime` (the runtime)
+## 1. GitHub: `datanito/llm-edge-runtime` (the runtime)
 
 The repo is initialized locally with everything committed. To publish:
 
-1. Create the public repo on github.com as **`miladsaraf/llm-edge-runtime`** (no README/license auto-init — we have our own).
+1. Create the public repo on github.com as **`datanito/llm-edge-runtime`** (no README/license auto-init — we have our own).
 2. Push:
    ```bash
    cd llm-edge-runtime
-   git remote add origin https://github.com/miladsaraf/llm-edge-runtime.git
+   git remote add origin https://github.com/datanito/llm-edge-runtime.git
    git push -u origin main
    ```
 3. Create a **Release `v0.12.5`** from the tag with the CHANGELOG 0.12.5 notes (major: local workstation, agent tools + permission mode, vision, persistent memory, hash chats + pinning).
@@ -21,19 +21,19 @@ The repo is initialized locally with everything committed. To publish:
 
 **Why GitHub for the runtime:** code, issues, releases, and discoverability for developers happen there. It's the front door.
 
-## 2. Hugging Face: `miladsaraf/Datanito-OSS-1-1.5B` (the model)
+## 2. Hugging Face: `datanito/Datanito-OSS-1-1.5B` (the model)
 
 Yes — Hugging Face is the right home for the model: it's where GGUF users, llama.cpp/Ollama users, and model browsers already are, and the card format (files, license, base-model lineage, tags) is built for exactly this.
 
 1. `hf auth login` (your token — only you can do this step).
-2. Create the repo (model, public): `miladsaraf/Datanito-OSS-1-1.5B`.
+2. Create the repo (model, public): `datanito/Datanito-OSS-1-1.5B`.
 3. Upload from `Datanito-OSS-models/artifacts`:
    ```bash
-   hf upload miladsaraf/Datanito-OSS-1-1.5B \
+   hf upload datanito/Datanito-OSS-1-1.5B \
      artifacts/datanito-oss-1-1.5b-iq4_xs.gguf \
      artifacts/datanito-oss-1-1.5b.mmproj \
      --repo-type model
-   hf upload miladsaraf/Datanito-OSS-1-1.5B hf/README.md README.md --repo-type model
+   hf upload datanito/Datanito-OSS-1-1.5B hf/README.md README.md --repo-type model
    ```
    (Card is prepared at `../Datanito-OSS-models/hf/README.md` in the models workspace.)
 4. Verify on the hub page: files listed, license Apache-2.0, quick-start snippet renders. Optional: also publish an Ollama-library listing pointing at the GGUF later.
@@ -92,6 +92,47 @@ Yes — Hugging Face is the right home for the model: it's where GGUF users, lla
 - [ ] r/LocalLLaMA post with honest numbers
 - [ ] README demo GIF/screenshot current (assets/ui.png is fresh)
 - [ ] Watch issues/comments for 48h; ship fast fixes, changelog them
+
+## 5b. Hugging Face profile optimization (`datanito`)
+
+Checked live: the account exists (avatar, datanito.com + X + GitHub + LinkedIn linked)
+but has **0 public models**, no bio interests, and one private bucket (`Quanta-V3`, untouched).
+Before publishing the model:
+
+1. **Bio** (Settings → Profile): one line —
+   "Applied AI by Datanito — private local models & agents. LLM Edge Runtime:"
+   + link `https://github.com/datanito/llm-edge-runtime`.
+2. **Interests/tags:** `llm`, `local-ai`, `gguf`, `llama.cpp`, `agents`, `privacy`.
+3. **Avatar:** keep the current one if it's the logo; otherwise upload `assets/brand/user-logo/`
+   mark on transparent (crops well in a circle).
+4. **Publish the model** (section 2) — it becomes the profile's flagship; the card's
+   frontmatter tags (`datanito, qwen3.5, gguf, tool-calling, vision, local-llm, edge`)
+   drive search/discovery. Double-check license renders as **Apache-2.0** and base-model
+   lineage shows Qwen/Qwen3.5-2B.
+5. **Phase 2 (after launch week):** a public **Space** running the demo backend
+   (`llm-edge up --backend demo`) so visitors can click through the UI in-browser;
+   pinned collection "Datanito — Local AI" with the model. Don't let the Space
+   imply the demo backend is the real model.
+6. Keep the `Quanta-V3` bucket private — nothing about it belongs in launch marketing
+   until Quanta itself is announced.
+
+## 5c. Enterprise / privacy positioning (the "big company" layer)
+
+The launch story that scales — for organizations, privacy teams, and security reviewers:
+
+- **Your data never leaves the building.** Inference, memory, files and search context
+  stay on the operator's machine; telemetry is off by default. This is the headline
+  for any org evaluating AI adoption under GDPR/EU AI Act pressure.
+- **Auditable by construction:** Apache-2.0 source (CI-tested), model card with data
+  provenance + licence gates, EU AI Act Art. 50-style transparency in the card,
+  `SECURITY.md` reporting path, SSRF-hardened fetching, secrets/PII filtering in memory.
+- **Human-in-the-loop agenting:** ask-first permission prompts for every file change;
+  sandboxed workspace tools with no delete capability; full tool-call cards persisted.
+- **Deployment story:** single-node, Apple Silicon / CUDA / CPU; OpenAI-compatible API
+  in front of llama.cpp/Ollama/vLLM; RAM governor with eco/balanced/performance budgets
+  so IT can predict footprint. Honest limits stated up front (1.5B class, vision experimental).
+- One-line enterprise pitch: *"Datanito puts capable AI on your own hardware — private by
+  architecture, permissive by licence, boring in the best way for security reviews."*
 
 ## 6. What *not* to do
 
