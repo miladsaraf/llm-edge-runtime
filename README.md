@@ -74,7 +74,7 @@ The runtime adds no GPU work of its own — speed comes from reuse and routing: 
 - **Sandboxed agent:** every file path is resolved inside one workspace root; system locations are blocked, sizes are capped, and there is no delete tool.
 - **Ask-first permissions:** mutating operations can require your explicit Allow/Deny in the composer before anything changes.
 - **Hardened fetching:** SSRF-guarded web fetch/search (public-IP checks, redirect re-validation, size caps); secrets/PII-shaped text is rejected from memory.
-- Report vulnerabilities privately per [SECURITY.md](SECURITY.md). Code is auditable (Apache-2.0, zero runtime dependencies, CI-tested).
+- **EU-ready:** designed for GDPR-aligned local processing (data stays on your infrastructure) and EU AI Act transparency documented in the model card. See [SECURITY.md](SECURITY.md) for reporting and the full security model.
 
 ## Models
 

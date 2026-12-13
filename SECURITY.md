@@ -1,26 +1,44 @@
 # Security Policy
 
+**LLM Edge Runtime** is developed and maintained by **Datanito**. We take the security of our users and their data seriously and welcome responsible disclosure from the security community.
+
 ## Reporting a vulnerability
 
-Please do not open a public issue with exploit details. Email **info@miladsaraf.com** with a minimal reproduction and the version you tested (`/v1/health` reports it).
+Please do not open a public issue with exploit details. Report security issues privately to **info@miladsaraf.com** with:
 
-This is a small open-source project maintained by one person. I aim to acknowledge reports within about 7 days and will credit reporters who want credit. There is no bug bounty and no guaranteed fix time.
+- a minimal reproduction (software version from `/v1/health`, backend, and exact commands),
+- the impact you were able to demonstrate, and
+- any proposed mitigation, if you have one.
+
+We acknowledge reports within **5 business days**, investigate promptly, and coordinate a fix and disclosure timeline with the reporter. Reporters who wish to be credited will be named in the release notes. There is currently no paid bug-bounty programme; responsible reports are still very welcome and will be credited.
+
+Please do not access, modify, or delete data that is not yours, run denial-of-service tests, or use automated scanners against any Datanito-operated service while reporting. Reproduction against your own local installation is always fine.
 
 ## Supported versions
 
-Only the latest release receives fixes.
+Security fixes are released for the latest version and backported at Datanito's discretion to the current release line.
 
 | Version | Supported |
 | :-- | :-- |
-| 0.12.x (current) | Yes — security fixes land here first |
+| 0.12.x (current) | Yes |
 | Older 0.x | No — please upgrade |
 
-## Security model (what to audit)
+## Security model
 
-- **Local-first:** the server binds to `127.0.0.1` by default; no telemetry; chats/memory live in `~/.llm-edge-runtime`. Binding beyond localhost requires `--api-key` and is documented as behind-a-proxy only.
-- **Agent sandbox:** all file tools resolve paths inside one workspace root (`LLM_EDGE_WORKSPACE`), block system locations, cap read/write sizes, and have no delete operation. Optional ask-first permission prompts gate every mutating call.
-- **Web fetching:** SSRF-hardened (public-IP validation, redirect re-validation, size/time caps) for `@web`, `@search`, the `web_search`/`fetch_webpage` tools, and remote image URLs.
-- **Memory safety:** secrets and PII-shaped text (keys, emails, phone/IBAN patterns) are rejected from persistent memory; the optional Datanito PII Shield stack redacts before prompts leave the host.
-- **Dependencies:** zero runtime dependencies (Python standard library only), which keeps the supply-chain surface at the backend you choose to run.
+LLM Edge Runtime is designed for deployment where prompts, documents, and memories must not leave the operator's infrastructure:
 
-Reports about the *model weights* (licensing/provenance concerns) are also welcome at the same address.
+- **Local-first by default.** The server binds to `127.0.0.1`, telemetry is disabled, and chats, memories, and tool activity stay on the operator's disk. Network egress occurs only for features the user explicitly invokes (web search/fetch, remote image URLs, model downloads by the operator).
+- **Sandboxed agent tools.** All file operations resolve inside a single workspace root, with system locations blocked, size caps, no delete operation, and optional ask-first permission prompts for every mutating action.
+- **Hardened fetching.** Web fetch/search and remote images are SSRF-guarded (public-IP validation, redirect re-validation, size/time limits).
+- **Memory safety.** Secrets and PII-shaped text (API keys, emails, phone/IBAN patterns) are rejected from persistent memory. The optional Datanito guardrail stack (`llm-pii-shield`, `rag-eval-gate`, `agent-approval`) adds redaction, citation checks, and human approval for production deployments.
+- **Minimal supply chain.** Zero runtime dependencies — the runtime uses only the Python standard library; the model backend (llama.cpp/Ollama/vLLM) is operator-chosen.
+
+## Privacy, GDPR and EU AI Act alignment
+
+- **GDPR (Regulation (EU) 2016/679):** the software processes personal data only locally, on infrastructure the operator controls; Datanito does not receive prompts, documents, or memories through the runtime itself. Operators remain controllers for their deployments and should complete their own GDPR assessment; the transparency documentation in this repository (including the model cards' data provenance) is provided to support it. Data minimization is the default: query-gated memory, secret rejection, and local-only storage.
+- **EU AI Act (Regulation (EU) 2024/1689):** Datanito-OSS-1 is not a general-purpose AI model with systemic risk. Model cards publish Art. 50-style transparency information for deployers — model identity, intended use, capabilities and limitations, data provenance and licences, and evaluation status — so deployers can meet their own obligations (including Art. 26 deployer duties where applicable to their use case).
+- **German law:** for deployments in Germany this aligns with DSGVO/BDSG data-minimisation and purpose-limitation principles by keeping processing on-premises by default.
+
+*This page is product security documentation, not legal advice. Organizations with compliance requirements should review the model cards and this policy with their DPO/legal counsel.*
+
+Reports about the model weights themselves (licensing or provenance concerns) are also welcome at the same address.
