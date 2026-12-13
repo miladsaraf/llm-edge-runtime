@@ -79,7 +79,6 @@ The runtime adds no GPU work of its own — speed comes from reuse and routing: 
 ## Models
 
 - **Datanito-OSS-1 1.5B (ready):** [Hugging Face](https://huggingface.co/datanito/Datanito-OSS-1-1.5B) — IQ4_XS GGUF + vision projector. This is the release to use today; the runtime defaults to it.
-- **3B / 7B:** planned, **not released** — listed in the training pipeline configs only. Use the 1.5B.
 - Any model your backend already serves works too (`--model <name>`); see [docs/DISTRIBUTION-AND-MODEL-CARD.md](docs/DISTRIBUTION-AND-MODEL-CARD.md) for the honest distribution status and [docs/LAUNCH.md](docs/LAUNCH.md) for the publish/marketing kit.
 
 ## Limits
@@ -89,21 +88,12 @@ The runtime adds no GPU work of its own — speed comes from reuse and routing: 
 - The prompt cache returns stored answers for identical prompts; regenerate bypasses it, and answers that must always be fresh should disable the cache.
 - Not on PyPI yet; install from GitHub.
 
-## Part of Datanito
+## By Datanito
 
-<p align="center"><img src="assets/family.png" alt="Datanito AI Guardrails" width="100%"></p>
-
-| Layer | Repository | What it does |
-| :-- | :-- | :-- |
-| 1 · Privacy | [`llm-pii-shield`](https://github.com/miladsaraf/llm-pii-shield) | Redacts PII and API keys before text leaves your server |
-| 2 · Grounding | [`rag-eval-gate`](https://github.com/miladsaraf/rag-eval-gate) | Checks RAG answers for citations, numbers and injected instructions |
-| 3 · Oversight | [`agent-approval`](https://github.com/miladsaraf/agent-approval) | Human sign-off for agent tool calls, with a tamper-evident log |
-| Companion | [`pqc-cbom-scan`](https://github.com/miladsaraf/pqc-cbom-scan) | Finds quantum-vulnerable cryptography, exports a CBOM |
-| Platform | [`llm-edge-runtime`](https://github.com/datanito/llm-edge-runtime) | Local AI workstation: memory, agent tools, vision, search |
-| Model | [Hugging Face](https://huggingface.co/datanito/Datanito-OSS-1-1.5B) | Datanito-OSS-1 1.5B weights (GGUF + projector); training pipeline in [Datanito-OSS-models](https://github.com/miladsaraf/Datanito-OSS-models) |
+Built by [Datanito](https://datanito.com) — applied AI: models, Quanta and Nito products, and agentic workflows. Companion guardrail packages (privacy shielding, RAG grounding checks, agent oversight) plug into the skills system when installed; see the [Datanito stack on GitHub](https://github.com/datanito).
 
 ## License
 
 Apache-2.0. Copyright (c) 2026 [Milad Saraf](https://miladsaraf.com), [Datanito](https://datanito.com). See [LICENSE](LICENSE). The code is Apache-2.0; the LLM Edge Runtime and Datanito names and logo are reserved trademarks (see [NOTICE](NOTICE)) and may not be reused to brand a derivative work. Questions and security reports: info@miladsaraf.com (see [SECURITY.md](SECURITY.md)).
 
-*Attribution: Datanito-OSS-1 1.5B is a fine-tune of Qwen/Qwen3.5-2B (Apache-2.0); full provenance on its Hugging Face card.*
+*Attribution & roadmap: Datanito-OSS-1 1.5B is a fine-tune of Qwen/Qwen3.5-2B (Apache-2.0); full provenance on its Hugging Face card. Larger sizes are planned for a later release — training pipeline: [Datanito-OSS-models](https://github.com/miladsaraf/Datanito-OSS-models).*
