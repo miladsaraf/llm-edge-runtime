@@ -1172,6 +1172,22 @@ p { text-wrap: pretty; }
 .stack-card .sc-id { font-family: var(--font-mono); font-size: 12px; color: var(--text-2); min-width: 130px; flex: none; }
 .stack-card .sc-role { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stack-card .sc-actions { display: flex; gap: var(--space-50); flex: none; }
+.stack-card { flex-wrap: wrap; }
+.stack-progress {
+  flex-basis: 100%; height: 4px; margin-top: var(--space-50);
+  background: var(--panel-3); border-radius: 2px; overflow: hidden;
+}
+.stack-progress i {
+  display: block; height: 100%; width: 35%;
+  background: var(--accent); border-radius: 2px;
+  animation: installslide 1.1s ease-in-out infinite;
+}
+@keyframes installslide { 0% { transform: translateX(-110%); } 100% { transform: translateX(310%); } }
+.install-log {
+  flex-basis: 100%; font-family: var(--font-mono); font-size: 11px; color: var(--faint);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: var(--space-25);
+}
+.install-log.install-error { color: var(--danger); white-space: normal; }
 
 .install-progress { display: flex; flex-direction: column; gap: var(--space-75); margin-bottom: var(--space-200); }
 .install-step {

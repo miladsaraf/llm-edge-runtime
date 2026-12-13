@@ -18,7 +18,10 @@ import os
 import re
 import socket
 import ssl
+import subprocess
+import sys
 import threading
+import time
 import urllib.error
 import urllib.request
 from dataclasses import asdict, dataclass
@@ -46,13 +49,65 @@ _STACK_TO_SKILL = {
 }
 
 
+_INSTALL_JOBS: dict[str, dict[str, Any]] = {}
+_INSTALL_LOCK = threading.Lock()
+
+
+def _run_install_job(repo: dict[str, Any], job: dict[str, Any]) -> None:
+    cmd = [sys.executable, "-m", "pip", "install", "--user", repo["install"].removeprefix("pip install ")]
+    try:
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            with _INSTALL_LOCK:
+                job["log"].append(line.rstrip())
+                del job["log"][:-40]
+        rc = proc.wait()
+        with _INSTALL_LOCK:
+            if rc == 0:
+                importlib.invalidate_caches()
+                job["status"] = "done"
+            else:
+                job["status"] = "error"
+                job["error"] = f"pip exited with code {rc}"
+    except Exception as exc:  # noqa: BLE001
+        with _INSTALL_LOCK:
+            job["status"] = "error"
+            job["error"] = str(exc)
+
+
+def start_stack_install(repo_id: str) -> Optional[dict[str, Any]]:
+    """Start (or return the existing) background pip install job for a stack repo.
+
+    Runs in a server thread, so closing the Settings modal (or the tab) does
+    not cancel it; progress is polled via detect_datanito_stack().
+    """
+    repo = next((r for r in _STACK_REPOS if r["id"] == repo_id), None)
+    if repo is None:
+        return None
+    with _INSTALL_LOCK:
+        job = _INSTALL_JOBS.get(repo_id)
+        if job and job["status"] == "running":
+            return dict(job)
+        job = {"id": repo_id, "status": "running", "log": [], "started": time.time(), "error": ""}
+        _INSTALL_JOBS[repo_id] = job
+    threading.Thread(target=_run_install_job, args=(repo, job), daemon=True, name=f"install-{repo_id}").start()
+    return dict(job)
+
+
 def detect_datanito_stack(skill_registry: Optional["SkillRegistry"] = None) -> list[dict[str, Any]]:
+    importlib.invalidate_caches()
     out = []
     for r in _STACK_REPOS:
         entry = dict(r)
         entry["installed"] = importlib.util.find_spec(r["module"]) is not None
         skill_id = _STACK_TO_SKILL.get(r["id"])
         entry["enabled"] = bool(skill_registry and skill_registry.get(skill_id) and skill_registry.get(skill_id).enabled) if skill_id else False
+        with _INSTALL_LOCK:
+            job = _INSTALL_JOBS.get(r["id"])
+            entry["install_status"] = job["status"] if job else ("installed" if entry["installed"] else "available")
+            entry["install_log"] = list(job["log"][-3:]) if job else []
+            entry["install_error"] = job.get("error", "") if job else ""
         out.append(entry)
     return out
 

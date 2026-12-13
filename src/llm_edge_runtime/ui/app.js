@@ -435,6 +435,8 @@
     telemetry() { return this.get('/v1/telemetry'); },
     setPlan(plan) { return this.post('/v1/plan', plan); },
     stack() { return this.get('/v1/stack'); },
+    stackInstall(id) { return this.post('/v1/stack/install', { id }); },
+    stackToggle(id, enabled) { return this.post('/v1/stack/toggle', { id, enabled }); },
     chats(q = '', project = '') { return this.get(`/v1/chats?q=${encodeURIComponent(q)}&project=${encodeURIComponent(project)}`); },
     chat(id) { return this.get(`/v1/chats/${encodeURIComponent(id)}`); },
     createChat(title, project) { return this.post('/v1/chats', { title, project }); },
@@ -978,19 +980,52 @@
     } catch { /* silent */ }
   }
 
+  let stackPollTimer = null;
+
+  function maybePollStack(stack) {
+    const running = (stack || []).some(x => x.install_status === 'running');
+    if (running && !stackPollTimer) {
+      stackPollTimer = setInterval(async () => {
+        await loadStack();
+      }, 1500);
+    } else if (!running && stackPollTimer) {
+      clearInterval(stackPollTimer);
+      stackPollTimer = null;
+    }
+  }
+
   function renderStackCards(stack) {
     if (!els.stackCards) return;
     const list = Array.isArray(stack) ? stack : [];
     if (!list.length) { els.stackCards.innerHTML = '<div class="empty-note">None</div>'; return; }
-    els.stackCards.innerHTML = list.map(s => `
-      <div class="stack-card${s.installed ? ' on' : ''}" data-id="${escapeHtml(s.id)}">
+    els.stackCards.innerHTML = list.map(s => {
+      const installing = s.install_status === 'running';
+      const failed = s.install_status === 'error';
+      const lastLog = (s.install_log && s.install_log[s.install_log.length - 1]) || '';
+      let action;
+      if (installing) {
+        action = `<button class="mini-btn sc-toggle" data-install="${escapeHtml(s.id)}" disabled>Installing…</button>`;
+      } else if (s.installed) {
+        action = s.enabled
+          ? `<button class="mini-btn danger sc-toggle" data-toggle="off" title="Disable">Disable</button>`
+          : `<button class="mini-btn sc-toggle" data-toggle="on" title="Enable">Enable</button>`;
+      } else {
+        action = `<button class="mini-btn sc-toggle" data-install="${escapeHtml(s.id)}" title="Install ${escapeHtml(s.id)}">${failed ? 'Retry install' : 'Install'}</button>`;
+      }
+      const bar = installing
+        ? `<div class="stack-progress" role="progressbar" aria-label="Installing ${escapeHtml(s.id)}"><i></i></div><div class="install-log">${escapeHtml(lastLog)}</div>`
+        : failed
+          ? `<div class="install-log install-error">${escapeHtml(s.install_error || 'Install failed — see log in terminal output')}</div>`
+          : '';
+      return `<div class="stack-card${s.installed || installing ? ' on' : ''}" data-id="${escapeHtml(s.id)}">
         <span class="sc-dot"></span>
         <span class="sc-id">${escapeHtml(s.id)}</span>
         <span class="sc-role">${escapeHtml(s.role || '')}</span>
-        <span class="sc-actions">
-          ${s.installed ? `<button class="mini-btn danger sc-toggle" data-toggle="off" title="Disable">Disable</button>` : `<button class="mini-btn sc-toggle" data-toggle="on" title="Enable">${s.install ? 'Install' : 'N/A'}</button>`}
-        </span>
-      </div>`).join('');
+        <span class="sc-actions">${action}</span>
+        ${bar}
+      </div>`;
+    }).join('');
+    maybePollStack(list);
   }
 
   // ─────────────────────────────────────────────────────────────
@@ -2436,13 +2471,30 @@
 
     // Stack
     els.stackRefresh.onclick = loadStack;
-    els.stackCards?.addEventListener('click', e => {
-      const toggle = e.target.closest('.sc-toggle');
-      if (toggle) {
-        const card = toggle.closest('.stack-card');
-        const id = card?.dataset.id;
-        const action = toggle.dataset.toggle;
-        toast(`${action === 'on' ? 'Enabling' : 'Disabling'} ${id}`);
+    els.stackCards?.addEventListener('click', async e => {
+      const card = e.target.closest('.stack-card');
+      if (!card) return;
+      const id = card.dataset.id;
+      const installBtn = e.target.closest('[data-install]');
+      const toggle = e.target.closest('[data-toggle]');
+      try {
+        if (installBtn) {
+          installBtn.disabled = true;
+          installBtn.textContent = 'Installing…';
+          await api.stackInstall(id);
+          toast(`Installing ${id} — continues in the background, even if you close Settings`, 'ok');
+          await loadStack();
+          return;
+        }
+        if (toggle) {
+          const enabled = toggle.dataset.toggle === 'on';
+          await api.stackToggle(id, enabled);
+          toast(`${enabled ? 'Enabled' : 'Disabled'} ${id}`, 'ok');
+          await loadStack();
+        }
+      } catch (err) {
+        toast(`Stack action failed: ${err.message}`, 'err');
+        loadStack();
       }
     });
 

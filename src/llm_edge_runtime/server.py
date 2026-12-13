@@ -27,7 +27,7 @@ from .agent_tools import builtin_tool_schemas, is_builtin_call, _resolve as _res
 from .memory import MemoryStore, extract_memory_intents, resolve_memory_scope, clean_name_value
 from .profiler import HardwareProfile, RuntimePlan, build_runtime_plan, recommend_models
 from .runtime import generate_reply, stream_reply, hydrate_messages
-from .skills import SkillRegistry, detect_datanito_stack, fetch_web_context, search_web, needs_auto_search
+from .skills import SkillRegistry, detect_datanito_stack, fetch_web_context, search_web, needs_auto_search, start_stack_install
 from .storage import ChatStore
 
 try:  # packaged installs (wheel/sdist) expose the UI through importlib.resources
@@ -392,6 +392,13 @@ def create_server(
                 if path == "/v1/skills/toggle":
                     ok = active_skills.toggle(str(body.get("id", "")), bool(body.get("enabled", False)))
                     self._send_json(200 if ok else 404, {"ok": ok})
+                    return
+                if path == "/v1/stack/install":
+                    job = start_stack_install(str(body.get("id", "")))
+                    if job is None:
+                        self._send_openai_error(404, "Unknown stack component.", "not_found", "not_found")
+                        return
+                    self._send_json(202, {"ok": True, "job": job})
                     return
                 if path == "/v1/stack/toggle":
                     from .skills import _STACK_TO_SKILL

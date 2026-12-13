@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://github.com/datanito/llm-edge-runtime/actions/workflows/ci.yml"><img src="https://github.com/datanito/llm-edge-runtime/actions/workflows/ci.yml/badge.svg" alt="tests"></a>
-  <img src="https://img.shields.io/badge/version-0.12.7-2563eb?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-0.12.8-2563eb?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/python-3.9%2B-3776ab?style=flat-square" alt="Python">
   <img src="https://img.shields.io/badge/license-Apache--2.0-green?style=flat-square" alt="Apache-2.0">
   <img src="https://img.shields.io/badge/runtime%20dependencies-zero-brightgreen?style=flat-square" alt="Zero runtime dependencies">

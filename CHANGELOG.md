@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.8
+- Integrations actually work: the Datanito stack cards (llm-pii-shield, rag-eval-gate, agent-approval, pqc-cbom-scan) previously only showed a toast when clicked. Install now runs as a background server-side job (`POST /v1/stack/install`) with a live progress bar and pip log tail in the card; it keeps running even if Settings (or the tab) is closed, and the card flips to Enable/Disable on completion. Enable/Disable now really toggles the corresponding skill via `/v1/stack/toggle`. Detection invalidates import caches so freshly installed packages appear immediately.
+- Verified live: llm-pii-shield and rag-eval-gate installed via the new flow (background job to completion), pii-shield enabled.
+- Tests: 46 passing.
+
 ## 0.12.7
 - Long conversations handled better: the model now receives an optimized window (opening exchange anchor + most recent turns, capped at 16 messages) instead of the entire transcript, generic filler/echo assistant turns are filtered out of history so they cannot teach repetition, and consecutive duplicate assistant replies are dropped. This targets the mid-conversation confusion and repetition loops seen in long chats.
 - Today's date is injected into every system prompt so recency questions are grounded.
