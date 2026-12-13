@@ -593,6 +593,14 @@
 </div>
 
 <div id="dropOverlay" class="hidden"><div class="drop-card">Drop files to attach</div></div>
+<div id="chatMenu" class="popover chat-menu hidden" role="menu" aria-label="Chat actions">
+  <button type="button" class="menu-item" data-chat-act="pin" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#bookmark"></use></svg><span id="chatMenuPinLabel">Pin</span></button>
+  <button type="button" class="menu-item" data-chat-act="rename" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#pencil"></use></svg>Rename</button>
+  <button type="button" class="menu-item" data-chat-act="duplicate" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#duplicate"></use></svg>Duplicate</button>
+  <div class="menu-sep" role="separator"></div>
+  <button type="button" class="menu-item danger" data-chat-act="delete" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#trash"></use></svg>Delete</button>
+</div>
+
 <div id="toasts" aria-live="polite"></div>
 
 <script src="/static/app.js"></script>

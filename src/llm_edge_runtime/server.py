@@ -357,6 +357,10 @@ def create_server(
                     cid = store.create_chat(str(body.get("title", "New Chat")), str(body.get("project", "Global")))
                     self._send_json(201, {"id": cid})
                     return
+                if path == "/v1/chats/bulk-delete":
+                    ids = body.get("ids") if isinstance(body.get("ids"), list) else []
+                    self._send_json(200, {"ok": True, "deleted": store.delete_chats([str(i) for i in ids])})
+                    return
                 if path.startswith("/v1/chats/") and path.endswith("/truncate"):
                     cid = path.split("/")[-2]
                     try:

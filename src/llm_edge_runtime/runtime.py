@@ -469,6 +469,10 @@ def _is_generic_refusal(reply: str) -> bool:
         return False
     if text.strip().lower() == "<answer>":
         return True
+    if re.fullmatch(r"\s*(?:<(?:code|answer|tools)>\s*)+", text, flags=re.I):
+        return True
+    if len(text) < 260 and re.fullmatch(r"\s*(?:#{1,6}\s*)?[^\n]{0,70}?\n*\s*(?:i am|i'm)\s+[^\n]{0,140}", text, flags=re.I | re.S) and "datanito" in text.lower():
+        return True  # identity-only reply (heading + self-introduction, nothing else)
     if re.fullmatch(r"\s*<(tools|name|username|user)>.*?</\1>\s*", text, flags=re.S):
         return True
     if len(text) >= 160:
@@ -888,7 +892,7 @@ _IDENTITY_ASK = re.compile(
 # A sentence ends at . ! ? followed by whitespace + a capital/quote/paren, or at
 # the end. This skips periods inside domains like "(datanito.com)".
 _SENTENCE_END = re.compile(r"[.!?](?=\s+[A-Z\"'“”(\[]|\s*$)")
-_IDENTITY_LEAD_START = re.compile(r"^\s*(?:i'?m|i am|as|datanito-oss-1)\b", re.IGNORECASE)
+_IDENTITY_LEAD_START = re.compile(r"^\s*#{0,6}\s*(?:i'?m|i am|as|datanito-oss-1)\b", re.IGNORECASE)
 _IDENTITY_LEAD_MARK = re.compile(
     r"datanito-oss-1|local ai (?:assistant|model)|ai (?:assistant|model) by datanito",
     re.IGNORECASE,
@@ -903,6 +907,14 @@ def _unwrap_structured_reply(text: str) -> str:
     user did not ask for JSON, present the content as a normal document.
     """
     raw = (text or "").strip()
+    # Strip wrapper tags the model sometimes emits around the whole answer
+    # (e.g. "<code>Paris</code>", "<markdown>...</markdown>"), repeatedly.
+    for _ in range(4):
+        stripped = re.sub(r"^\s*<(?:code|answer|markdown)[^>]*>\s*", "", raw, flags=re.I)
+        stripped = re.sub(r"\s*</(?:code|answer|markdown)>\s*$", "", stripped, flags=re.I)
+        if stripped == raw:
+            break
+        raw = stripped
     if "<markdown>" in raw.lower():
         raw = re.sub(r"</?markdown[^>]*>", "", raw, flags=re.I).strip()
     if "<answer>" in raw:
@@ -1248,7 +1260,8 @@ def generate_reply(
     _claim_bad = ((_is_unverified_claim(reply) and not executed_calls)
                   or (_is_deferred_task(reply, last_raw) and not _successful_write(executed_calls))) and not tool_calls
     _filler_bad = _is_generic_filler(reply, last_raw) and not tool_calls
-    if (_is_generic_refusal(reply) or _claim_bad or _filler_bad) and not tool_calls and rf is None:
+    _refusal_bad = _is_generic_refusal(reply) and not _IDENTITY_ASK.search(last_raw or "")
+    if (_refusal_bad or _claim_bad or _filler_bad) and not tool_calls and rf is None:
         try:
             corrective_text = _CORRECTIVE_CLAIM_SYSTEM if _claim_bad else _CORRECTIVE_SYSTEM
             # Do not append the refused/claimed reply: a small model tends to
@@ -1487,7 +1500,7 @@ def _stream_reply_once(
                     lead += chunk
                     if len(lead) >= 240 or re.search(r"[.!?](?=\s+[A-Z\"'“”([\]])", lead):
                         emit = strip_identity_preamble(lead, last_raw)
-                        if emit and _is_generic_refusal(emit):
+                        if emit and _is_generic_refusal(emit) and not _IDENTITY_ASK.search(last_raw or ""):
                             refusal_suppressed = True
                         elif emit.lstrip().startswith("<tool"):
                             refusal_suppressed = True
@@ -1695,7 +1708,7 @@ def stream_reply(*args: Any, **kwargs: Any) -> Iterator[dict[str, Any]]:
         if final.get("refusal_suppressed") or final.get("claim_suppressed"):
             reply_text = final.get("reply") or ""
             claim_bad = bool(final.get("claim_suppressed")) or _is_unverified_claim(reply_text) or _is_deferred_task(reply_text, _last_user_text(work))
-            bad = _is_generic_refusal(reply_text) or claim_bad or _is_generic_filler(reply_text, _last_user_text(work))
+            bad = (_is_generic_refusal(reply_text) and not _IDENTITY_ASK.search(_last_user_text(work) or "")) or claim_bad or _is_generic_filler(reply_text, _last_user_text(work))
             if bad and not final.get("aborted") and not honesty_done:
                 honesty_done = True
                 corrective = _CORRECTIVE_CLAIM_SYSTEM if claim_bad else _CORRECTIVE_SYSTEM

@@ -158,7 +158,7 @@
 
     // Shortcuts & bulk
     'shortcutsModal', 'shortcutsClose',
-    'chatsToggle', 'bulkChatBtn', 'deleteAllChatsBtn', 'chatBulkBar', 'sidebarBackdrop',
+    'chatsToggle', 'bulkChatBtn', 'deleteAllChatsBtn', 'chatMenu', 'chatMenuPinLabel', 'chatBulkBar', 'sidebarBackdrop',
   ].forEach(id => bind(id));
 
   // ─────────────────────────────────────────────────────────────
@@ -876,12 +876,8 @@
       return `<div class="chat-item${c.id === state.currentChatId ? ' active' : ''}${selected ? ' selecting' : ''}" data-id="${escapeHtml(c.id)}" role="listitem" title="${escapeHtml(c.title || 'New chat')}" aria-selected="${selected}">
         <span class="chat-dot"></span>
         <span class="chat-title">${escapeHtml(displayTitle)}</span>
-        <span class="row-btns">
-          <button class="row-btn pin${c.pinned ? ' pinned-on' : ''}" data-pin="${escapeHtml(c.id)}" title="${c.pinned ? 'Unpin' : 'Pin to top'}" aria-label="${c.pinned ? 'Unpin' : 'Pin'}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#bookmark"></use></svg></button>
-          <button class="row-btn rename" data-rename="${escapeHtml(c.id)}" title="Rename" aria-label="Rename"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#pencil"></use></svg></button>
-          <button class="row-btn duplicate" data-duplicate="${escapeHtml(c.id)}" title="Duplicate" aria-label="Duplicate"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><use href="/static/icons.svg#duplicate"></use></svg></button>
-          <button class="row-btn danger" data-delete="${escapeHtml(c.id)}" title="Delete" aria-label="Delete"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#trash"></use></svg></button>
-        </span>
+        <button class="row-btn chat-menu-btn" data-menu="${escapeHtml(c.id)}" title="Chat actions" aria-label="Chat actions" aria-haspopup="menu"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><use href="/static/icons.svg#dots"></use></svg></button>
+</span>
       </div>`;
     };
     let html = '';
@@ -895,6 +891,26 @@
     }
     els.chatList.innerHTML = html;
     updateBulkBar();
+  }
+
+  function openChatMenu(id, anchorEl) {
+    if (!els.chatMenu || !anchorEl) return;
+    const chat = (state.chats || []).find(c => c.id === id);
+    if (els.chatMenuPinLabel) els.chatMenuPinLabel.textContent = chat && chat.pinned ? 'Unpin' : 'Pin';
+    const menu = els.chatMenu;
+    menu.dataset.chatId = id;
+    menu.classList.remove('hidden');
+    const r = anchorEl.getBoundingClientRect();
+    const mw = 196;
+    let left = Math.min(r.right - mw, window.innerWidth - mw - 8);
+    let top = r.bottom + 4;
+    if (top + 190 > window.innerHeight) top = Math.max(8, r.top - 194);
+    menu.style.left = Math.max(8, left) + 'px';
+    menu.style.top = top + 'px';
+  }
+
+  function closeChatMenu() {
+    if (els.chatMenu) els.chatMenu.classList.add('hidden');
   }
 
   async function togglePinChat(id) {
@@ -2442,6 +2458,8 @@
       const del = e.target.closest('[data-delete]');
       const dup = e.target.closest('[data-duplicate]');
       const pin = e.target.closest('[data-pin]');
+      const menuBtn = e.target.closest('[data-menu]');
+      if (menuBtn) { e.stopPropagation(); openChatMenu(menuBtn.dataset.menu, menuBtn); return; }
       const item = e.target.closest('.chat-item');
       if (rename) { e.stopPropagation(); const c = state.chats.find(x => x.id === rename.dataset.rename); renameChat(rename.dataset.rename, c ? c.title : ''); return; }
       if (del) { e.stopPropagation(); deleteChat(del.dataset.delete); return; }
@@ -2453,6 +2471,23 @@
         selectChat(item.dataset.id);
       }
     });
+
+    if (els.chatMenu) els.chatMenu.addEventListener('click', async e => {
+      const btn = e.target.closest('[data-chat-act]');
+      if (!btn) return;
+      const id = els.chatMenu.dataset.chatId;
+      const act = btn.dataset.chatAct;
+      closeChatMenu();
+      if (!id) return;
+      if (act === 'pin') togglePinChat(id);
+      else if (act === 'rename') { const c = (state.chats || []).find(x => x.id === id); renameChat(id, c ? c.title : ''); }
+      else if (act === 'duplicate') duplicateChat(id);
+      else if (act === 'delete') deleteChat(id);
+    });
+    document.addEventListener('click', e => {
+      if (els.chatMenu && !els.chatMenu.classList.contains('hidden')
+        && !els.chatMenu.contains(e.target) && !e.target.closest('[data-menu]')) closeChatMenu();
+    }, true);
 
     // Bulk
     if (els.bulkChatBtn) els.bulkChatBtn.onclick = () => { state.bulkMode = !state.bulkMode; renderChatList(); };

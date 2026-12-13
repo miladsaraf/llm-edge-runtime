@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://github.com/datanito/llm-edge-runtime/actions/workflows/ci.yml"><img src="https://github.com/datanito/llm-edge-runtime/actions/workflows/ci.yml/badge.svg" alt="tests"></a>
-  <img src="https://img.shields.io/badge/version-0.12.10-2563eb?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-0.12.11-2563eb?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/python-3.9%2B-3776ab?style=flat-square" alt="Python">
   <img src="https://img.shields.io/badge/license-Apache--2.0-green?style=flat-square" alt="Apache-2.0">
   <img src="https://img.shields.io/badge/runtime%20dependencies-zero-brightgreen?style=flat-square" alt="Zero runtime dependencies">
@@ -13,6 +13,8 @@
 A private local AI workstation by <a href="https://datanito.com">Datanito</a> — chat with persistent memory, see images, search the web, and create real files with permission-gated agent tools. Nothing leaves your computer.</p>
 
 <p align="center"><img src="assets/ui.png" alt="LLM Edge Runtime web UI: sidebar, chat composer and starter prompts" width="100%"></p>
+
+<p align="center"><img src="assets/demo.gif" alt="LLM Edge Runtime demo: chatting and switching conversations" width="100%"></p>
 
 ## What it does
 

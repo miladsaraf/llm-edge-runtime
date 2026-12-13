@@ -32,13 +32,14 @@ _MEMORY_STOPWORDS = {
     "please", "tell", "give", "make", "know", "want", "need", "like", "just", "also", "them",
 }
 # Questions that imply "speak about me", used only when no fact matches directly.
-_USER_CUE = re.compile(r"\b(i|me|my|mine|myself|name|remember|prefer|preference|profile)\b", re.I)
+_USER_CUE = re.compile(r"\b(i|me|my|mine|myself|name|remember|saved|save|prefer|preference|profile)\b", re.I)
 
 NAME_RE = re.compile(r"^\s*(?:my|the user'?s?)\s+name\s+is\s+([A-Za-z][\w .'-]{0,60})$", re.I)
 _CALL_ME_RE = re.compile(r"^\s*(?:please\s+)?call me\s+([A-Za-z][\w .'-]{0,60})$", re.I)
 # "I'm Milad" — only a capitalized name (optionally two words) qualifies, so
 # "I'm working on X" can never be mistaken for a name.
-_IM_NAME_RE = re.compile(r"^\s*(?:[Ii]'m|[Ii] am)\s+([A-Z][a-zA-Z.'-]{1,30}(?:\s+[A-Z][a-zA-Z.'-]{1,30})?)\s*\.?\s*$")
+_IM_NAME_RE = re.compile(r"^\s*(?:[Ii]'m|[Ii] am|im)\s+([A-Z][a-zA-Z.'-]{1,30}(?:\s+[A-Z][a-zA-Z.'-]{1,30})?)\s*\.?\s*$")
+_AGE_RE = re.compile(r"^\s*(?:[Ii]'m|[Ii] am|im)\s+(\d{1,3})(?:\s+years?\s+old)?\s*\.?\s*$")
 
 
 def resolve_memory_scope(requested: Optional[str], project_scope: Optional[str]) -> str:
@@ -60,7 +61,8 @@ def resolve_memory_scope(requested: Optional[str], project_scope: Optional[str])
 # instead of being generated, so a small model cannot invent a name.
 _RECALL_RE = re.compile(
     r"^\s*(?:hey[, ]+)?(?:do you (?:know|remember) )?(?:what(?:'s| is) my name|who am i|"
-    r"what do you (?:know|remember) about me)\s*[?.!]*\s*$",
+    r"what do you (?:know|remember) about me)\s*[?.!]*\s*$"
+    r"|^\s*(?:did you (?:save|remember)(?: this| that| it| me)?|you saved (?:this|that|it))\s*[?.!]*\s*$",
     re.I,
 )
 
@@ -201,6 +203,9 @@ def _extract_clause(clause: str) -> Optional[dict[str, str]]:
     c = _strip_fillers(clause)
     if not c:
         return None
+    am = _AGE_RE.match(c)
+    if am:
+        return {"key": "age", "value": f"the user is {am.group(1)} years old"}
     m = NAME_RE.match(c) or _CALL_ME_RE.match(c) or _IM_NAME_RE.match(c)
     if m:
         name = clean_name_value(m.group(1))
@@ -445,7 +450,7 @@ class MemoryStore:
         if not q or len(q) > 140 or not _RECALL_RE.match(q):
             return None
         name = self.canonical_name(project_scope)
-        if re.search(r"\bwhat do you (?:know|remember) about me\b", q, re.I):
+        if re.search(r"\bwhat do you (?:know|remember) about me\b", q, re.I) or re.search(r"\b(did you (?:save|remember)|you saved)\b", q, re.I):
             facts: list[str] = []
             if name:
                 facts.append(f"your name is {name}")

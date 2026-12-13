@@ -207,6 +207,13 @@ class ChatStore:
             self._conn.commit()
             return True
 
+    def delete_chats(self, chat_ids: list[str]) -> int:
+        deleted = 0
+        for cid in chat_ids or []:
+            if self.delete_chat(str(cid)):
+                deleted += 1
+        return deleted
+
     def delete_chat(self, chat_id: str) -> bool:
         with self._lock:
             self._conn.execute("DELETE FROM messages WHERE chat_id = ?", (chat_id,))

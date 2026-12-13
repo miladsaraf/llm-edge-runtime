@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.11
+- Bare markup-tag answers (Instant mode emitting `<code><code>…` or `<code>Paris</code>`) are unwrapped to their text or treated as bad replies and retried; `<markdown>`/`<answer>` wrapper tags are stripped before HTML-to-Markdown conversion.
+- Identity-only replies (heading + self-introduction and nothing else) are detected and retried instead of falling back to showing the introduction; genuine identity questions are exempt.
+- Fresh README assets: clean main-pane screenshot (no sidebar clutter) and demo.gif walkthrough (open chat -> compose -> answer -> switch chats).
+- Tests: 48 passing.
+
 ## 0.12.10
 - Persona dumps fixed: a hallucinated "# Datanito-Persona-1" heading + self-introduction is now stripped like other identity preambles, and @mention-activated skills carry an explicit "apply silently — never list or announce skills/personas" instruction (a lone <name> tag reply is retried with thinking enabled).
 - `llm-edge` is now a real global command: the package installs its console entry point, and install.sh guarantees resolvability (links the user-base script into ~/.local/bin and adds it to PATH in ~/.zshrc when missing). Verified from an unrelated directory.
