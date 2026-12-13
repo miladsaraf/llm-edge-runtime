@@ -1,0 +1,37 @@
+{
+  "name": "LLM Edge Runtime",
+  "short_name": "LLM Edge",
+  "description": "Local AI runtime by Datanito. Run models locally on your device.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/static/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "categories": [
+    "developer-tools",
+    "productivity",
+    "utilities"
+  ],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "New Chat",
+      "url": "/?new",
+      "description": "Start a new conversation"
+    }
+  ]
+}

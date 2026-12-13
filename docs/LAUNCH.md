@@ -1,0 +1,100 @@
+# Launch kit — LLM Edge Runtime + Datanito-OSS-1
+
+Everything needed to publish tomorrow, in order. Nothing here requires new code.
+
+---
+
+## 1. GitHub: `miladsaraf/llm-edge-runtime` (the runtime)
+
+The repo is initialized locally with everything committed. To publish:
+
+1. Create the public repo on github.com as **`miladsaraf/llm-edge-runtime`** (no README/license auto-init — we have our own).
+2. Push:
+   ```bash
+   cd llm-edge-runtime
+   git remote add origin https://github.com/miladsaraf/llm-edge-runtime.git
+   git push -u origin main
+   ```
+3. Create a **Release `v0.12.5`** from the tag with the CHANGELOG 0.12.5 notes (major: local workstation, agent tools + permission mode, vision, persistent memory, hash chats + pinning).
+4. Repo settings: description *"Local AI workstation by Datanito — run Datanito-OSS-1 on your own machine. Private memory, agent tools, vision, web search."* Topics: `llm`, `local-ai`, `llamacpp`, `gguf`, `privacy`, `agent`, `datanito`.
+5. Pin the release; link the repo from the Hugging Face model card (already does).
+
+**Why GitHub for the runtime:** code, issues, releases, and discoverability for developers happen there. It's the front door.
+
+## 2. Hugging Face: `miladsaraf/Datanito-OSS-1-1.5B` (the model)
+
+Yes — Hugging Face is the right home for the model: it's where GGUF users, llama.cpp/Ollama users, and model browsers already are, and the card format (files, license, base-model lineage, tags) is built for exactly this.
+
+1. `hf auth login` (your token — only you can do this step).
+2. Create the repo (model, public): `miladsaraf/Datanito-OSS-1-1.5B`.
+3. Upload from `Datanito-OSS-models/artifacts`:
+   ```bash
+   hf upload miladsaraf/Datanito-OSS-1-1.5B \
+     artifacts/datanito-oss-1-1.5b-iq4_xs.gguf \
+     artifacts/datanito-oss-1-1.5b.mmproj \
+     --repo-type model
+   hf upload miladsaraf/Datanito-OSS-1-1.5B hf/README.md README.md --repo-type model
+   ```
+   (Card is prepared at `../Datanito-OSS-models/hf/README.md` in the models workspace.)
+4. Verify on the hub page: files listed, license Apache-2.0, quick-start snippet renders. Optional: also publish an Ollama-library listing pointing at the GGUF later.
+
+**Why HF for the model, GitHub for the runtime:** each artifact lives where its users already download that kind of thing, and the two pages cross-link (runtime README → model; model card → runtime repo).
+
+## 3. Marketing system (ORB, adapted)
+
+**Owned (you control it — build here first):**
+- **datanito.com** — one product section/paragraph for LLM Edge Runtime linking GitHub + HF. This is the asset that compounds; every other channel points here or to the repos.
+- **GitHub + HF profiles** — polished READMEs (done), pinned repos, consistent logo/tagline everywhere: *"LLM Edge Runtime, by Datanito — private local AI that does things: writes files, searches, sees images."*
+
+**Rented (visibility, in this order):**
+1. **YouTube** — the launch video (script below). Title: *"Your Own AI Lab: LLM Edge Runtime by Datanito (100% Local)"*.
+2. **Hacker News** — "Show HN: LLM Edge Runtime – a private local AI workstation (1.5B, vision, agent tools)". Post when you can answer comments for 2–3 hours.
+3. **Reddit r/LocalLLaMA** — honest build post with tok/s numbers, RAM use, files created live. This audience rewards transparency (say it's 1.5B, IQ4_XS, experimental vision).
+4. **X / LinkedIn** — 30–45s clip cut from the video + one concrete claim ("created a full website on my laptop, offline, permission-gated").
+
+**Borrowed (other people's audiences):**
+- local-LLM newsletters/podcasts (pitch the "private agent workstation" angle, offer a live demo)
+- Product Hunt (one launch day, team ready to reply all day)
+- Awesome-list submissions: `awesome-llm`, local-ai lists, MCP/agent lists (tools story fits)
+
+**7-day sequence:** Day 0 push repos + HF + README/demo assets → Day 1 video live + X/LinkedIn → Day 2 HN Show → Day 3 Reddit LocalLLaMA → Day 4–5 replies/fixes from feedback (ship a visibly responsive 0.12.6) → Day 6 Product Hunt → Day 7 roundup post (what people said, what you fixed). Momentum beats a single spike; reply to *everything* in week one.
+
+**Messaging pillars (rotate, don't dump all at once):**
+1. *Private by architecture* — everything local, memory on your disk.
+2. *It does things* — files, folders, web search/fetch, images — with ask-first permissions.
+3. *Fast because it's honest* — 1.5B IQ4_XS, cache_prompt KV reuse, effort routing (instant/balanced/deep).
+4. *By Datanito* — applied AI, models + Quanta/Nito + agentic workflows at datanito.com (mentioned, not hard-sold).
+
+## 4. The video (60–90 seconds)
+
+**Format:** screen recording of the real UI (no fake mockups) + your voiceover. Record at 1440×900, zoom to 125%. Tools: macOS Screen Record / OBS; edit in CapCut or DaVinci Resolve (free). Captions burned in — most people watch muted.
+
+| Time | Shot | Script line |
+|---|---|---|
+| 0–4s | Logo + tagline card | "This is an AI that lives on my machine — and actually does things." |
+| 4–12s | Architecture diagram (assets/flow.svg) | "LLM Edge Runtime, by Datanito. A local gateway: prompt cache, persistent memory, a hardware governor, and your model — llama.cpp behind it all." |
+| 12–25s | Chat: "my name is Milad and I prefer…" → ask "what do you know about me?" | "It remembers — privately, on this disk. Ask it later, in any language, and it answers from memory, not guesses." |
+| 25–40s | Attach an image, ask about it | "It sees images too — vision projector loaded locally." |
+| 40–55s | Agent + Ask-first: "create an index.html…" → Allow → Finder pops the file open | "And with permission prompts, it creates real files — you approve every change, on top of the composer." |
+| 55–70s | `@search what is datanito` → cited answer | "Web search when it needs the world — and it knows when it doesn't." |
+| 70–85s | Settings → Performance + About | "You control the effort and the machine budget. Apache-2.0 code, trademark-protected brand. By Datanito." |
+| 85–90s | End card: GitHub + HF handles | "Links below. Star, download the model, hack on it." |
+
+**Thumbnail:** dark background, your logo, text: "YOUR OWN AI LAB" + small "100% LOCAL". **Description first lines:** what it is, GitHub link, HF model link, timestamps.
+
+## 5. Launch-day checklist
+
+- [ ] GitHub repo public + Release v0.12.5 + topics/description set
+- [ ] HF model repo public with card + both files (gguf + mmproj) verified
+- [ ] datanito.com mentions the runtime (one paragraph + links)
+- [ ] Video uploaded (YouTube), clip cut for X/LinkedIn
+- [ ] HN Show post scheduled with reply coverage
+- [ ] r/LocalLLaMA post with honest numbers
+- [ ] README demo GIF/screenshot current (assets/ui.png is fresh)
+- [ ] Watch issues/comments for 48h; ship fast fixes, changelog them
+
+## 6. What *not* to do
+
+- Don't overclaim benchmarks (no "beats GPT" — this audience checks). Publish measured tok/s and be explicit about 1.5B/IQ4_XS limits.
+- Don't obfuscate the code — open source + trademark NOTICE is the protection model; auditable code is a selling point with this audience.
+- Don't launch everything the same hour; stagger over the week above.

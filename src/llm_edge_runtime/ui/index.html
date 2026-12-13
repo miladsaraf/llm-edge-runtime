@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<script>try{var t=JSON.parse(localStorage.getItem('dn.theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="LLM Edge Runtime by Datanito. Run models locally on your device." />
+<meta name="theme-color" content="#000000" />
+<meta property="og:title" content="LLM Edge Runtime" />
+<meta property="og:description" content="Local AI runtime by Datanito. Run models locally on your device." />
+<meta property="og:type" content="website" />
+<title>LLM Edge Runtime</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+<link rel="manifest" href="/static/manifest.json" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+<div id="app">
+
+  <!-- ══════════ SIDEBAR ══════════ -->
+  <aside id="sidebar" aria-label="Sidebar">
+    <div class="brand">
+      <a class="brand-link" href="https://datanito.com" target="_blank" rel="noopener" aria-label="LLM Edge Runtime by Datanito" title="Datanito">
+        <svg class="dmark" viewBox="0 0 128 128" aria-hidden="true"><use href="/static/icons.svg#logo"></use></svg>
+        <span class="brand-text">
+          <span class="brand-name">LLM Edge Runtime</span>
+          <span class="brand-sub">by Datanito</span>
+        </span>
+      </a>
+      <button id="themeBtn" class="icon-btn icon-btn-sm" title="Toggle theme (Ctrl+Shift+T)" aria-label="Toggle theme">
+        <svg id="themeIconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><use href="/static/icons.svg#sun"></use></svg>
+        <svg id="themeIconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" style="display:none"><use href="/static/icons.svg#moon"></use></svg>
+      </button>
+    </div>
+
+    <button id="newChatBtn" class="btn-new" title="New chat (Ctrl+N)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><use href="/static/icons.svg#plus"></use></svg>
+      <span>New chat</span>
+      <kbd>Ctrl+N</kbd>
+    </button>
+
+    <div class="search-wrap">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><use href="/static/icons.svg#search"></use></svg>
+      <input id="searchInput" type="text" placeholder="Search chats" autocomplete="off" spellcheck="false" aria-label="Search chats" />
+    </div>
+
+    <nav class="side-nav" aria-label="Sections">
+      <div class="side-section">
+        <div class="side-title">
+          <button class="collapse-btn" id="chatsToggle" aria-expanded="true" aria-label="Toggle chats">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="chev"><use href="/static/icons.svg#chevron-down"></use></svg>
+            <span>Chats</span>
+            <span id="chatCount" class="side-count"></span>
+          </button>
+          <button class="mini-btn" id="bulkChatBtn" title="Select chats" aria-label="Select chats"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><use href="/static/icons.svg#grid"></use></svg></button>
+        </div>
+        <div id="chatList" class="side-list chat-list" role="list" aria-label="Chats"></div>
+        <p id="chatListEmpty" class="empty-note hidden">No chats yet</p>
+      </div>
+
+      <div class="side-section">
+        <div class="side-title">
+          <button class="collapse-btn" id="projectsToggle" aria-expanded="true" aria-label="Toggle projects">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="chev"><use href="/static/icons.svg#chevron-down"></use></svg>
+            <span>Projects</span>
+          </button>
+          <button id="newProjectBtn" class="mini-btn" title="New project (Ctrl+Shift+P)" aria-label="New project"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#folder-plus"></use></svg></button>
+        </div>
+        <div id="projectList" class="side-list"></div>
+        <p id="projectListEmpty" class="empty-note">No projects</p>
+      </div>
+    </nav>
+
+    <div id="chatBulkBar" class="chat-bulk-bar hidden">
+      <span class="bulk-count">0 selected</span>
+      <div class="bulk-actions">
+        <button class="mini-btn" data-bulk-cancel>Cancel</button>
+        <button class="mini-btn danger" data-bulk-delete>Delete</button>
+      </div>
+    </div>
+
+    <div class="side-foot">
+      <div class="profile-wrap">
+        <button id="profileBtn" class="profile-btn" title="Profile &amp; settings" aria-haspopup="menu" aria-expanded="false">
+          <span class="avatar" id="profileAvatar">U</span>
+          <span class="profile-name" id="profileName">User</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="chev"><use href="/static/icons.svg#chevron-down"></use></svg>
+        </button>
+
+        <div id="profileMenu" class="dropdown dropdown-up hidden" role="menu">
+          <div class="menu-user">
+            <span class="avatar avatar-md" id="menuAvatar">U</span>
+            <div class="menu-user-text">
+              <div class="menu-name" id="menuName">User</div>
+              <div class="menu-sub mono" id="profileModel">—</div>
+            </div>
+          </div>
+          <div id="hwSummary" class="menu-hw mono" role="status">—</div>
+
+          <button class="menu-item" id="menuProfile" role="menuitem">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><use href="/static/icons.svg#user"></use></svg>
+            Profile
+          </button>
+          <button class="menu-item" id="menuSettings" role="menuitem">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><use href="/static/icons.svg#sliders"></use></svg>
+            Settings
+          </button>
+          <button class="menu-item" id="menuShortcuts" role="menuitem">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#keyboard"></use></svg>
+            Keyboard shortcuts
+            <kbd class="menu-kbd">⌘⇧/</kbd>
+          </button>
+          <button class="menu-item" id="menuTheme" role="menuitem">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><use href="/static/icons.svg#sun"></use></svg>
+            Toggle theme
+          </button>
+
+          <div class="menu-sep" role="separator"></div>
+
+          <button class="menu-item" id="menuExport" role="menuitem">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#download"></use></svg>
+            Export chat
+          </button>
+          <button class="menu-item danger" id="menuClearCache" role="menuitem">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#trash"></use></svg>
+            Clear cache
+          </button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div id="sidebarBackdrop" class="hidden" aria-hidden="true"></div>
+
+  <!-- ══════════ MAIN ══════════ -->
+  <main id="main">
+    <header id="topbar">
+      <div class="tb-left">
+        <button id="sidebarToggle" class="icon-btn" title="Sidebar (Ctrl+B)" aria-label="Toggle sidebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#panel-left"></use></svg>
+        </button>
+        <div class="model-select-wrap">
+          <button id="modelSelectBtn" class="model-select-btn" aria-haspopup="listbox" aria-expanded="false" title="Model (Ctrl+M)">
+            <svg class="model-chip" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><use href="/static/icons.svg#cpu"></use></svg>
+            <span id="modelSelectLabel">—</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="chev"><use href="/static/icons.svg#chevron-down"></use></svg>
+          </button>
+          <div id="modelDropdown" class="dropdown hidden" role="listbox" aria-label="Models"></div>
+        </div>
+      </div>
+
+      <div class="tb-right">
+        <span class="tl-stat"><b id="tlTtft">–</b></span>
+        <span class="tl-stat"><b id="tlTps">–</b> tok/s</span>
+        <span class="tl-stat"><b id="tlCache">0</b> cached</span>
+      </div>
+    </header>
+
+    <section id="messages" aria-live="polite" aria-label="Conversation">
+      <div class="msg-col" id="msgCol">
+        <div id="chatLoading" class="chat-loading" role="status"><span class="spinner" aria-hidden="true"></span>Loading chat…</div>
+        <div id="emptyState" class="empty-state hidden">
+          <svg class="empty-mark" viewBox="0 0 128 128" aria-hidden="true"><use href="/static/icons.svg#logo"></use></svg>
+          <h1 id="emptyModel" class="empty-title">How can I help today?</h1>
+          <p class="empty-sub"><span id="emptyModelTag" class="empty-model mono">—</span> <span class="sep">·</span> local runtime by <a class="inline-link" href="https://datanito.com" target="_blank" rel="noopener">Datanito AI</a></p>
+          <p class="empty-meta mono">Runs locally on your device</p>
+          <div class="starter-grid" id="starterGrid"></div>
+          <div class="empty-hints">
+            <span class="hint"><kbd>Ctrl+N</kbd> New chat</span>
+            <span class="hint"><kbd>Ctrl+K</kbd> Search</span>
+            <span class="hint"><kbd>⌘⇧/</kbd> Shortcuts</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer id="composerArea">
+      <div id="palette" class="palette hidden" role="listbox" aria-label="Commands"></div>
+
+      <div id="composer" class="composer">
+        <div id="agentNudge" class="perm-bar hidden" role="alertdialog" aria-label="Agent mode needed">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#wrench"></use></svg>
+          <span class="perm-text">Creating or changing files needs Agent mode.</span>
+          <span class="perm-actions">
+            <button type="button" class="btn btn-sm" id="nudgeNotNow">Not now</button>
+            <button type="button" class="btn btn-sm btn-primary" id="nudgeEnable">Enable Agent</button>
+          </span>
+        </div>
+        <div id="permBar" class="perm-bar hidden" role="alertdialog" aria-label="Tool permission">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#shield"></use></svg>
+          <span id="permText" class="perm-text">Agent wants to…</span>
+          <span class="perm-actions">
+            <button type="button" class="btn btn-sm" id="permDeny">Deny</button>
+            <button type="button" class="btn btn-sm btn-primary" id="permAllow">Allow</button>
+          </span>
+        </div>
+        <div id="attachChips" class="attach-chips"></div>
+        <div id="modeChips" class="mode-chips hidden" aria-label="Active message modes"></div>
+        <div id="webPreview" class="web-preview hidden"></div>
+        <textarea id="promptBox" autofocus rows="1" placeholder="Ask anything…" autocomplete="off" spellcheck="false" aria-label="Message"></textarea>
+        <div class="composer-bar">
+          <div class="cb-left">
+            <button id="plusBtn" class="cbtn" title="Attach files (Ctrl+U)" aria-label="Attach files" aria-expanded="false">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><use href="/static/icons.svg#plus"></use></svg>
+            </button>
+            <button id="thinkBtn" class="think-btn off" title="Effort: instant — thinking off, resource mode eco. Click to cycle instant / balanced / deep." aria-label="Thinking effort">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#lightbulb"></use></svg>
+              <span id="thinkLabel">instant</span>
+              <span class="effort-meter" aria-hidden="true"><i></i><i></i><i></i></span>
+            </button>
+            <button id="agentBtn" class="think-btn off" title="Agent mode: file tools (workspace)" aria-label="Toggle agent mode" aria-pressed="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#wrench"></use></svg>
+              <span id="agentLabel">agent</span>
+            </button>
+            <button id="permBtn" class="think-btn off" title="Permission mode: ask before the agent changes files" aria-label="Toggle permission mode" aria-pressed="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#shield"></use></svg>
+              <span id="permLabel">ask first</span>
+            </button>
+          </div>
+          <div class="cb-right">
+            <span id="tokHint" class="tok-hint mono"></span>
+            <button id="micBtn" class="cbtn" title="Dictate (Ctrl+Shift+Space)" aria-label="Dictate">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#mic"></use></svg>
+            </button>
+            <span id="micState" class="mic-state hidden"><span class="mic-dot"></span>Listening</span>
+            <button id="stopBtn" class="cbtn stop-btn hidden" title="Stop (Esc)" aria-label="Stop">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><use href="/static/icons.svg#stop"></use></svg>
+            </button>
+            <button id="sendBtn" class="send-btn" title="Send (Enter)" aria-label="Send">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#arrow-up"></use></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Attach popover - triggered by plus button -->
+      <div id="attachPopover" class="popover attach-menu hidden" role="dialog" aria-label="Add to message">
+        <div class="pop-head"><span>Add to message</span><button class="mini-btn" id="attachPopClose">Close</button></div>
+        <button type="button" class="attach-opt" id="attachFilesBtn">
+          <span class="ao-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#paperclip"></use></svg></span>
+          <span class="ao-text"><span class="ao-title">Upload files</span><span class="ao-sub">Images, PDFs, code, text · 8 MB each</span></span>
+        </button>
+        <button type="button" class="attach-opt" id="attachSearchBtn">
+          <span class="ao-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#search"></use></svg></span>
+          <span class="ao-text"><span class="ao-title">Search the web</span><span class="ao-sub">Fresh results with sources via @search</span></span>
+        </button>
+        <button type="button" class="attach-opt" id="attachWebBtn">
+          <span class="ao-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#globe"></use></svg></span>
+          <span class="ao-text"><span class="ao-title">Fetch a web page</span><span class="ao-sub">Pull a URL into context with @web</span></span>
+        </button>
+        <input type="file" id="fileInput" class="sr-only" multiple accept="image/*,.pdf,.txt,.md,.py,.json,.csv,.js,.ts,.html,.css,.yaml,.yml,.sh,.xml,.svg,.toml,.ini,.log" />
+      </div>
+
+      <div id="effortMenu" class="popover effort-menu hidden" role="menu" aria-label="Thinking effort">
+        <div class="pop-head"><span>Thinking effort</span></div>
+        <button type="button" class="attach-opt effort-opt" data-effort="off" role="menuitemradio"><span class="ao-text"><span class="ao-title">Instant</span><span class="ao-sub">Fast direct answers · Eco resources</span></span></button>
+        <button type="button" class="attach-opt effort-opt" data-effort="auto" role="menuitemradio"><span class="ao-text"><span class="ao-title">Balanced</span><span class="ao-sub">Reasoning when needed · Balanced resources</span></span></button>
+        <button type="button" class="attach-opt effort-opt" data-effort="on" role="menuitemradio"><span class="ao-text"><span class="ao-title">Deep</span><span class="ao-sub">Full reasoning · Performance resources</span></span></button>
+      </div>
+
+      <!-- JSON mode popover -->
+      <div id="jsonPopover" class="popover hidden" role="dialog" aria-label="JSON Schema output">
+        <div class="pop-head"><span>JSON Schema output</span><button class="mini-btn" id="jsonPopClose">Close</button></div>
+        <div class="ctl ctl-check">
+          <label><input type="checkbox" id="jsonToggle" /> Enable JSON Schema output</label>
+          <textarea id="jsonSchemaBox" class="mono hidden" rows="5" spellcheck="false" placeholder='{"type":"object","properties":{...},"required":[...]}' aria-label="JSON schema"></textarea>
+        </div>
+      </div>
+
+      <div class="composer-hint">AI can make mistakes. Verify important information.</div>
+    </footer>
+  </main>
+</div>
+
+<!-- ══════════ SETTINGS MODAL ══════════ -->
+<div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Settings">
+  <div class="modal-card settings-card">
+    <div class="modal-head">
+      <span class="modal-title">Settings</span>
+      <button class="icon-btn" id="settingsClose" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><use href="/static/icons.svg#x"></use></svg></button>
+    </div>
+
+    <div class="settings-tabs" role="tablist" aria-label="Sections">
+      <button class="settings-tab active" role="tab" data-tab="profile" aria-selected="true">Profile</button>
+      <button class="settings-tab" role="tab" data-tab="general" aria-selected="false">General</button>
+      <button class="settings-tab" role="tab" data-tab="model" aria-selected="false">Model</button>
+      <button class="settings-tab" role="tab" data-tab="memory" aria-selected="false">Memory</button>
+      <button class="settings-tab" role="tab" data-tab="performance" aria-selected="false">Performance</button>
+      <button class="settings-tab" role="tab" data-tab="integrations" aria-selected="false">Integrations</button>
+      <button class="settings-tab" role="tab" data-tab="about" aria-selected="false">About</button>
+    </div>
+
+    <div class="modal-body settings-body">
+
+      <!-- Profile Tab -->
+      <div class="settings-panel active" data-panel="profile" role="tabpanel">
+        <div class="set-group">
+          <div class="set-group-title">Profile</div>
+          <div class="profile-editor">
+            <div class="avatar-preview">
+              <span class="avatar avatar-lg" id="settingsAvatar">U</span>
+            </div>
+            <div class="set-row set-row-col">
+              <span class="set-label">Display name</span>
+              <input type="text" id="setDisplayName" class="input" placeholder="Your name" autocomplete="name" maxlength="40" />
+              <span class="set-note">Shown in the sidebar and chats. Stored locally.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="set-group">
+          <div class="set-group-title">Instructions</div>
+          <div class="set-row set-row-col">
+            <span class="set-label">Custom system prompt</span>
+            <textarea id="setSystem" class="input set-textarea" rows="4" spellcheck="false" placeholder="Optional. The model identity is always applied first."></textarea>
+            <span class="set-note">Appended to every chat. Use it for tone, conventions, or project rules.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- General Tab -->
+      <div class="settings-panel" data-panel="general" role="tabpanel">
+        <div class="set-group">
+          <div class="set-group-title">Appearance</div>
+          <div class="set-row">
+            <span class="set-label">Theme</span>
+            <div class="seg seg-sm" id="themeSeg">
+              <button class="seg-btn" data-theme="dark">Dark</button>
+              <button class="seg-btn" data-theme="light">Light</button>
+              <button class="seg-btn" data-theme="system">System</button>
+            </div>
+          </div>
+          <div class="set-row">
+            <span class="set-label">Sidebar</span>
+            <div class="seg seg-sm" id="sidebarSeg">
+              <button class="seg-btn" data-sidebar="auto">Auto</button>
+              <button class="seg-btn" data-sidebar="open">Open</button>
+              <button class="seg-btn" data-sidebar="closed">Closed</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="set-group">
+          <div class="set-group-title">Voice</div>
+          <div class="set-row"><span class="set-label">TTS voice</span><select id="voiceSelect" class="input input-sm voice-select"></select></div>
+          <div class="set-row"><span class="set-label">Dictation</span><span id="sttStatus" class="set-note">checking…</span></div>
+          <div class="set-row"><button class="btn btn-sm" id="testVoiceBtn">Test voice</button></div>
+        </div>
+
+        <div class="set-group">
+          <div class="set-group-title">Data</div>
+          <div class="set-row"><span class="set-label">Cache</span><button class="btn btn-sm" id="clearCacheBtn">Clear</button> <span id="cacheStats" class="set-note mono"></span></div>
+          <div class="set-row"><span class="set-label">State</span><span id="dataDir" class="set-note mono"></span></div>
+        </div>
+      </div>
+
+      <!-- Model Tab -->
+      <div class="settings-panel" data-panel="model" role="tabpanel">
+        <div class="set-group">
+          <div class="set-group-title">Defaults</div>
+          <div class="set-row"><span class="set-label">Temperature</span><input type="range" id="setTemp" min="0" max="2" step="0.05" value="0.4" /><output id="setTempVal" class="mono">0.40</output></div>
+          <div class="set-row"><span class="set-label">Top-P</span><input type="range" id="setTopP" min="0.05" max="1" step="0.05" value="0.9" /><output id="setTopPVal" class="mono">0.90</output></div>
+          <div class="set-row"><span class="set-label">Max tokens</span><input type="range" id="setMaxTok" min="64" max="8192" step="64" value="1024" /><output id="setMaxTokVal" class="mono">1024</output></div>
+          <div class="set-row"><span class="set-label">Freq penalty</span><input type="range" id="setFreqPen" min="0" max="2" step="0.05" value="0.2" /><output id="setFreqPenVal" class="mono">0.20</output></div>
+          <div class="set-row"><span class="set-label">Reasoning</span><label class="switch"><input type="checkbox" id="setThinking" /><span class="track"></span></label></div>
+          <div class="set-row"><span class="set-label">Cache</span><label class="switch"><input type="checkbox" id="setCache" checked /><span class="track"></span></label></div>
+        </div>
+
+        <div class="set-group">
+          <div class="set-group-title">Models</div>
+          <div id="modelManager" class="model-manager">
+            <div class="model-manager-header"><span>Installed</span><button class="btn btn-sm" id="refreshModelsBtn">Refresh</button></div>
+            <div id="installedModelsList" class="model-list"></div>
+            <div class="model-manager-divider"></div>
+            <div class="model-manager-header"><span>Available</span><button class="btn btn-sm" id="fetchCatalogBtn">Fetch</button></div>
+            <div id="availableModelsList" class="model-list"></div>
+          </div>
+        </div>
+
+        <div class="set-group">
+          <div class="set-group-title">Capabilities</div>
+          <div class="set-row"><span class="set-label">Vision</span><span class="set-note">Experimental on 1.5B</span></div>
+          <div class="set-row"><span class="set-label">Tools</span><span class="set-note">Tool calling</span></div>
+          <div class="set-row"><span class="set-label">Streaming</span><span class="set-note">Incremental SSE</span></div>
+        </div>
+      </div>
+
+      <!-- Memory Tab -->
+      <div class="settings-panel" data-panel="memory" role="tabpanel">
+        <div class="set-group">
+          <div class="set-group-title">Auto-Capture</div>
+          <div class="set-row"><span class="set-label">Enabled</span><label class="switch"><input type="checkbox" id="autoMemToggle" checked /><span class="track"></span></label></div>
+          <div class="set-row"><span class="set-label">Scope</span><select id="autoMemScope" class="input input-sm"><option value="project">Project</option><option value="global">Global</option></select></div>
+          <div class="set-row"><span class="set-note">Explicit facts only. Secrets are filtered out.</span></div>
+        </div>
+
+        <div class="set-group">
+          <div class="set-group-title">Memories<button id="memBtn" class="btn btn-sm">Refresh</button></div>
+          <div class="mem-filter-bar">
+            <input type="text" id="memFilter" class="input input-sm" placeholder="Filter" />
+            <select id="memFilterScope" class="input input-sm"><option value="">All</option><option value="global">Global</option><option value="project">Project</option></select>
+            <button class="btn btn-sm" id="memExportBtn">Export</button>
+            <button class="btn btn-sm" id="memImportBtn">Import</button>
+            <input type="file" id="memImportFile" accept=".json" class="hidden" />
+          </div>
+          <div id="memFullList" class="drawer-list mem-full-list"></div>
+        </div>
+
+        <div class="set-group">
+          <div class="set-group-title">Add memory</div>
+          <div class="mem-form">
+            <input id="memKey" class="input" placeholder="Key" autocomplete="off" />
+            <input id="memVal" class="input" placeholder="Value" autocomplete="off" />
+            <div class="mem-form-row">
+              <select id="memScope" class="input input-sm"><option value="global">Global</option><option value="project">Project</option></select>
+              <label class="check"><input type="checkbox" id="memPinned" /> Pinned</label>
+              <button id="addMemBtn" class="btn btn-sm">Save</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Performance Tab -->
+      <div class="settings-panel" data-panel="performance" role="tabpanel">
+        <div class="set-group">
+          <div class="set-group-title">Governor</div>
+          <div class="set-row"><span class="set-label">Mode</span><div class="seg" id="perfModeSeg"><button class="seg-btn" data-mode="eco">Eco</button><button class="seg-btn active" data-mode="balanced">Balanced</button><button class="seg-btn" data-mode="performance">Perf</button></div></div>
+          <div class="set-row"><span class="set-label">Thinking effort</span><div class="seg" id="perfEffortSeg"><button class="seg-btn" data-effort="off">Instant</button><button class="seg-btn" data-effort="auto">Balanced</button><button class="seg-btn" data-effort="on">Deep</button></div></div>
+          <div class="set-row"><span class="set-label">Reasoning budget</span><input type="range" id="setReasonCap" min="2000" max="20000" step="1000" value="8000" /><output id="setReasonCapVal" class="mono">8k</output></div>
+          <div class="set-row"><span class="set-label">Note</span><span class="set-note">Effort also sets the resource mode above. Lower reasoning budgets answer faster; higher budgets reason longer on hard problems.</span></div>
+          <div class="set-row"><span class="set-label">Context</span><span id="perfCtx" class="mono">—</span></div>
+          <div class="set-row"><span class="set-label">GPU layers</span><span id="perfGpu" class="mono">—</span></div>
+          <div class="set-row"><span class="set-label">Threads</span><span id="perfThreads" class="mono">—</span></div>
+          <div class="set-row"><span class="set-label">KV cache</span><span id="perfKv" class="mono">—</span></div>
+          <div class="set-row"><span class="set-label">Batch</span><span id="perfBatch" class="mono">—</span></div>
+          <div class="set-row"><span class="set-label">Flash</span><span id="perfFlash" class="mono">—</span></div>
+        </div>
+
+        <div class="set-group">
+          <div class="set-group-title">Telemetry</div>
+          <div id="telemetryGrid" class="telemetry-grid"></div>
+        </div>
+
+        <div class="set-group">
+          <div class="set-group-title">Cache</div>
+          <div class="set-row"><span class="set-label">Entries</span><span id="cacheEntries" class="mono">—</span></div>
+          <div class="set-row"><span class="set-label">Hits</span><span id="cacheHits" class="mono">—</span></div>
+          <div class="set-row"><span class="set-label">Saved</span><span id="cacheTokens" class="mono">—</span></div>
+          <div class="set-row"><button class="btn btn-sm" id="clearCacheBtn2">Clear cache</button></div>
+        </div>
+      </div>
+
+      <!-- Integrations Tab -->
+      <div class="settings-panel" data-panel="integrations" role="tabpanel">
+        <div class="set-group">
+          <div class="set-group-title">Stack<button id="stackRefresh" class="btn btn-sm">Detect</button></div>
+          <div id="stackCards" class="stack-cards"></div>
+        </div>
+        <div class="set-group">
+          <div class="set-group-title">External</div>
+          <div class="set-row"><span class="set-label">Ollama</span><span id="ollamaStatus" class="set-note mono">—</span><button class="btn btn-sm" id="ollamaDetectBtn">Detect</button></div>
+          <div class="set-row"><span class="set-label">vLLM</span><span id="vllmStatus" class="set-note mono">—</span><button class="btn btn-sm" id="vllmDetectBtn">Detect</button></div>
+        </div>
+      </div>
+
+      <!-- About Tab -->
+      <div class="settings-panel" data-panel="about" role="tabpanel">
+        <div class="set-group">
+          <div class="set-group-title">Identity</div>
+          <div class="set-row"><span class="set-label">Model</span><span id="aboutModel" class="set-note mono">—</span></div>
+          <div class="set-row"><span class="set-label">Built by</span><span class="set-note"><a class="inline-link" href="https://datanito.com" target="_blank" rel="noopener">Datanito</a></span></div>
+          <div class="set-row"><span class="set-label">Datanito AI</span><span class="set-note">Applied AI — models, Quanta and Nito products, agentic workflows at <a class="inline-link" href="https://datanito.com" target="_blank" rel="noopener">datanito.com</a></span></div>
+          <div class="set-row"><span class="set-label">Identity</span><span class="set-note mono" id="aboutIdentity">Always active</span></div>
+        </div>
+        <div class="set-group">
+          <div class="set-group-title">System</div>
+          <div class="set-row"><span class="set-label">Product</span><span class="set-note mono">LLM Edge Runtime</span></div>
+          <div class="set-row"><span class="set-label">API</span><span class="set-note mono">OpenAI-compatible</span></div>
+          <div class="set-row"><span class="set-label">Version</span><span id="aboutVersion" class="set-note mono"></span></div>
+          <div class="set-row"><span class="set-label">Copyright</span><span class="set-note mono">© 2026 Milad Saraf · Datanito AI</span></div>
+          <div class="set-row"><span class="set-label">License</span><span class="set-note mono">Apache-2.0 (code) · brand &amp; logo trademark reserved (NOTICE)</span></div>
+          <div class="set-row"><span class="set-label">Technology</span><span class="set-note mono">Edge Runtime governor · prompt cache · cache_prompt KV reuse · llama.cpp engine</span></div>
+          <div class="set-row"><span class="set-label">Data</span><span class="set-note mono" id="dataDirAbout"></span></div>
+          <div class="set-row"><span class="set-label">Hardware</span><span id="aboutHw" class="set-note mono"></span></div>
+        </div>
+        <div class="set-group">
+          <div class="set-group-title">Links</div>
+          <div class="set-row"><a class="inline-link" href="https://github.com/miladsaraf/llm-edge-runtime" target="_blank">GitHub</a></div>
+          <div class="set-row"><a class="inline-link" href="https://huggingface.co/miladsaraf/Datanito-OSS-1-1.5B" target="_blank">Hugging Face</a></div>
+          <div class="set-row"><a class="inline-link" href="https://datanito.com" target="_blank">Datanito</a></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ PROFILE MODAL ══════════ -->
+<div id="profileModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Profile">
+  <div class="modal-card modal-card-sm">
+    <div class="modal-head"><span class="modal-title">Profile</span><button class="icon-btn" id="profileModalClose" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><use href="/static/icons.svg#x"></use></svg></button></div>
+    <div class="modal-body">
+      <div class="profile-editor">
+        <div class="avatar-preview">
+          <span class="avatar avatar-lg" id="profileModalAvatar">U</span>
+        </div>
+        <div class="set-row set-row-col">
+          <span class="set-label">Display name</span>
+          <input type="text" id="profileModalName" class="input" placeholder="Your name" autocomplete="name" maxlength="40" />
+        </div>
+        <div class="set-row set-row-col">
+          <button class="btn btn-primary" id="profileModalSave">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ WEB MODAL ══════════ -->
+<div id="webModal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <div class="modal-head"><span id="webModalTitle" class="modal-title">@web</span><button class="icon-btn" id="webModalClose" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><use href="/static/icons.svg#x"></use></svg></button></div>
+    <div id="webModalBody" class="modal-body"></div>
+  </div>
+</div>
+
+<!-- ══════════ IMAGE PREVIEW ══════════ -->
+<div id="imgModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Image preview">
+  <figure class="img-view">
+    <img id="imgModalImg" alt="Preview" />
+    <button class="icon-btn img-close" id="imgModalClose" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><use href="/static/icons.svg#x"></use></svg></button>
+  </figure>
+</div>
+
+<!-- ══════════ CONFIRM ══════════ -->
+<div id="confirmDialog" class="modal hidden" role="alertdialog" aria-modal="true">
+  <div class="modal-card modal-card-sm">
+    <div class="modal-head"><span id="confirmTitle" class="modal-title">Confirm</span></div>
+    <p id="confirmDesc" class="modal-body"></p>
+    <div class="confirm-actions"><button class="btn" id="confirmCancel">Cancel</button><button class="btn btn-danger" id="confirmOk">Delete</button></div>
+  </div>
+</div>
+
+<!-- ══════════ MODEL INSTALL ══════════ -->
+<div id="modelInstallModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Installing model">
+  <div class="modal-card modal-card-sm">
+    <div class="modal-head"><span class="modal-title">Installing model</span></div>
+    <div class="modal-body">
+      <div id="installProgress" class="install-progress">
+        <div class="install-step" data-step="download"><span class="step-dot"></span>Downloading <span class="mono" id="dlProgress">0%</span></div>
+        <div class="install-step" data-step="verify"><span class="step-dot"></span>Verifying</div>
+        <div class="install-step" data-step="mmproj"><span class="step-dot"></span>Projector <span class="mono" id="mmProgress">0%</span></div>
+        <div class="install-step" data-step="register"><span class="step-dot"></span>Registering</div>
+      </div>
+      <div class="install-log mono" id="installLog"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ SHORTCUTS ══════════ -->
+<div id="shortcutsModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Shortcuts">
+  <div class="modal-card shortcuts-card">
+    <div class="modal-head"><span class="modal-title">Keyboard shortcuts</span><button class="icon-btn" id="shortcutsClose" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><use href="/static/icons.svg#x"></use></svg></button></div>
+    <div class="modal-body shortcuts-body">
+      <div class="shortcut-section"><h4>Navigation</h4><div class="shortcut-row"><kbd>Ctrl+N</kbd><span>New chat</span></div><div class="shortcut-row"><kbd>Ctrl+K</kbd><span>Search chats</span></div><div class="shortcut-row"><kbd>Ctrl+B</kbd><span>Toggle sidebar</span></div><div class="shortcut-row"><kbd>Ctrl+M</kbd><span>Model selector</span></div><div class="shortcut-row"><kbd>Ctrl+Shift+P</kbd><span>New project</span></div></div>
+      <div class="shortcut-section"><h4>Composer</h4><div class="shortcut-row"><kbd>Enter</kbd><span>Send</span></div><div class="shortcut-row"><kbd>Shift+Enter</kbd><span>New line</span></div><div class="shortcut-row"><kbd>Esc</kbd><span>Stop</span></div><div class="shortcut-row"><kbd>Ctrl+U</kbd><span>Attach files</span></div><div class="shortcut-row"><kbd>Ctrl+Shift+Space</kbd><span>Dictate</span></div><div class="shortcut-row"><kbd>⌘⇧/</kbd><span>This panel</span></div></div>
+      <div class="shortcut-section"><h4>Messages</h4><div class="shortcut-row"><kbd>Ctrl+Shift+C</kbd><span>Copy</span></div><div class="shortcut-row"><kbd>Ctrl+Shift+R</kbd><span>Regenerate</span></div><div class="shortcut-row"><kbd>Ctrl+Shift+S</kbd><span>Read aloud</span></div></div>
+      <div class="shortcut-section"><h4>Commands</h4><div class="shortcut-row"><kbd>/new</kbd><span>New chat</span></div><div class="shortcut-row"><kbd>/clear</kbd><span>Clear chat</span></div><div class="shortcut-row"><kbd>/model</kbd><span>Model selector</span></div><div class="shortcut-row"><kbd>/think</kbd><span>Reasoning mode</span></div><div class="shortcut-row"><kbd>/settings</kbd><span>Settings</span></div><div class="shortcut-row"><kbd>/mem</kbd><span>Memory</span></div><div class="shortcut-row"><kbd>/remember &lt;fact&gt;</kbd><span>Save a fact</span></div><div class="shortcut-row"><kbd>/export</kbd><span>Export chat</span></div><div class="shortcut-row"><kbd>/temp &lt;0-2&gt;</kbd><span>Temperature</span></div><div class="shortcut-row"><kbd>/mode &lt;eco|balanced|perf&gt;</kbd><span>Governor</span></div><div class="shortcut-row"><kbd>/web &lt;url&gt;</kbd><span>Fetch page</span></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="dropOverlay" class="hidden"><div class="drop-card">Drop files to attach</div></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

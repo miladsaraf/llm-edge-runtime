@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" fill="none">
+  <g transform="translate(192, 24)">
+    <polygon points="94,58 122,58 160,112 132,112 110,82 80,124 126,198 98,198 46,124" fill="#111111"/>
+    <polygon points="98,124 120,124 136,148 114,148" fill="#111111"/>
+    <polygon points="132,40 162,40 210,118 170,174 140,174 178,118" fill="#111111"/>
+    <rect x="114" y="178" width="96" height="20" fill="#D86E4A"/>
+  </g>
+  <text x="320" y="295" text-anchor="middle" fill="#111111" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="44" font-weight="700" letter-spacing="-1">llm-edge-runtime</text>
+</svg>

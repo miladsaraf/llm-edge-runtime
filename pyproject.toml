@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "llm-edge-runtime"
+version = "0.12.5"
+description = "RAM-governed local LLM runtime, sub-2ms prompt cache, persistent memory, native vision/voice workspace, and Datanito Stack integration."
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.9"
+authors = [{name = "Milad Saraf", email = "info@miladsaraf.com"}]
+keywords = ["llm-edge-runtime", "datanito-oss", "local-llm", "vllm", "llama-cpp", "ollama", "openai-api", "prompt-cache", "eu-ai-act", "datanito"]
+
+[project.urls]
+Homepage = "https://datanito.com"
+Author = "https://miladsaraf.com"
+Repository = "https://github.com/miladsaraf/llm-edge-runtime"
+Issues = "https://github.com/miladsaraf/llm-edge-runtime/issues"
+
+[project.scripts]
+llm-edge = "llm_edge_runtime.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# Ship the zero-build web workstation UI inside the wheel/sdist so that
+# `llm-edge serve` works fully offline (no Node/npm build step required).
+[tool.setuptools.package-data]
+llm_edge_runtime = ["ui/*.html", "ui/*.css", "ui/*.js"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
