@@ -66,7 +66,7 @@ print(client.chat.completions.create(
 
 ## Performance, honestly
 
-The runtime adds no GPU work of its own — speed comes from reuse and routing: `cache_prompt` KV reuse across turns, an exact-match prompt cache (repeat questions answer in ~0.0s), effort routing that skips reasoning tokens on simple prompts, and a RAM governor (q8_0 KV cache, flash attention, plan-sized batches). On a 16 GB Apple Silicon machine the bundled 1.5B answers simple turns in ~1s and generates at roughly **40–60 tok/s**; long-form writing and images are slower. The gateway's own overhead with the demo backend (no model) is measured below — reproduce with `python benchmarks/bench.py`:
+The runtime adds no GPU work of its own — speed comes from reuse and routing: `cache_prompt` KV reuse across turns, an exact-match prompt cache (repeat questions answer in ~0.0s), effort routing that skips reasoning tokens on simple prompts, and a RAM governor (q8_0 KV cache, flash attention, plan-sized batches). On a 16 GB Apple Silicon machine the bundled 1.5B answers simple turns in ~1s and generates at roughly **40–60 tok/s**; long-form writing and images are slower. The same stack runs on **NVIDIA (CUDA), AMD, Intel GPUs, and CPU-only machines** through llama.cpp — the governor detects RAM/VRAM and sizes budgets accordingly. The gateway's own overhead with the demo backend (no model) is measured below — reproduce with `python benchmarks/bench.py`:
 
 <p align="center"><img src="assets/benchmark.svg" alt="Measured overhead" width="100%"></p>
 
@@ -85,7 +85,7 @@ The runtime adds no GPU work of its own — speed comes from reuse and routing: 
 
 ## FAQ
 
-**What hardware do I need?** The bundled 1.5B (IQ4_XS) runs on any modern laptop — it was built and verified on a 16 GB Apple Silicon machine, and equally fits smaller budgets via the Eco governor. Bigger models you serve yourself follow your backend's memory rules (llama.cpp partial offload `-ngl` splits layers between GPU and system RAM).
+**What hardware do I need?** Any modern laptop or desktop: Apple Silicon, NVIDIA/AMD/Intel GPUs, or CPU-only — the bundled 1.5B (IQ4_XS, ~1.2 GB) was verified on a 16 GB Apple Silicon machine and fits smaller budgets via the Eco governor. Bigger models you serve yourself follow your backend's memory rules (llama.cpp partial offload `-ngl` splits layers between GPU and system RAM).
 
 **Is anything sent to the cloud?** No — inference, memory, and tools are local. Network egress happens only when you invoke web search/fetch or download a model.
 
