@@ -4,7 +4,7 @@ from .profiler import HardwareProfile, ModelPreset, RuntimePlan, build_runtime_p
 from .skills import SkillRegistry, detect_datanito_stack
 from .storage import ChatStore
 
-__version__ = "0.12.9"
+__version__ = "0.12.10"
 __all__ = [
     "HardwareProfile", "ModelPreset", "RuntimePlan", "build_runtime_plan",
     "detect_hardware", "recommend_models", "ChatStore", "PromptCache",

@@ -10,6 +10,21 @@ fi
 echo "Installing LLM Edge Runtime from GitHub..."
 python3 -m pip install --user --upgrade "git+https://github.com/datanito/llm-edge-runtime.git"
 
+# Make the `llm-edge` command resolvable: pip --user may place scripts in a
+# user-base bin dir that is not on PATH. Link into ~/.local/bin and ensure it
+# is on PATH for future shells.
+BIN_SRC="$(python3 -c 'import sysconfig; print(sysconfig.get_path("scripts"))')/llm-edge"
+if [ -x "$BIN_SRC" ]; then
+  mkdir -p "$HOME/.local/bin"
+  ln -sf "$BIN_SRC" "$HOME/.local/bin/llm-edge"
+fi
+case ":$PATH:" in
+  *":$HOME/.local/bin:"*) ;;
+  *) printf '\nexport PATH="$HOME/.local/bin:$PATH"\n' >> "$HOME/.zshrc"
+     echo "Added ~/.local/bin to PATH in ~/.zshrc — open a new terminal to use llm-edge." ;;
+esac
+command -v llm-edge >/dev/null 2>&1 && echo "llm-edge command ready: $(command -v llm-edge)" || echo "note: open a new terminal, then run: llm-edge doctor"
+
 echo ""
 echo "Installed. Next steps:"
 echo "  1. Download the model from https://huggingface.co/datanito/Datanito-OSS-1-1.5B"

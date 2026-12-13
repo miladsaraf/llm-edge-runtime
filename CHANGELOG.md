@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.10
+- Persona dumps fixed: a hallucinated "# Datanito-Persona-1" heading + self-introduction is now stripped like other identity preambles, and @mention-activated skills carry an explicit "apply silently — never list or announce skills/personas" instruction (a lone <name> tag reply is retried with thinking enabled).
+- `llm-edge` is now a real global command: the package installs its console entry point, and install.sh guarantees resolvability (links the user-base script into ~/.local/bin and adds it to PATH in ~/.zshrc when missing). Verified from an unrelated directory.
+- Tests: 48 passing.
+
 ## 0.12.9
 - Chat management: one-click **delete all chats** (trash button in the Chats header, with confirmation), **Select all** in bulk mode, and real project management — rename/delete any project from its row (chats move to Global on delete, nothing is lost).
 - Datanito stack, usable from the composer: the + menu gained a "Datanito stack" section (PII Shield, RAG Eval Gate, Agent Approval, PQC CBOM) that inserts the matching `@mention`, and typing `@` opens a type-to-select palette (same keyboard flow as slash commands) for `@search`, `@web` and the stack skills. Mentions activate the corresponding skill for that turn server-side (PII Shield also force-redacts when its module is installed).

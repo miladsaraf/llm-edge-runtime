@@ -480,3 +480,10 @@ def test_project_rename_delete_and_mention_activation(tmp_path):
     composed, _ = _compose_system(
         [{"role": "user", "content": "@rag-eval check these citations"}], None, reg, None)
     assert "Citation" in composed[0]["content"] or "rag" in composed[0]["content"].lower()
+
+
+def test_persona_heading_and_identity_stripped():
+    from llm_edge_runtime.runtime import strip_identity_preamble
+    reply = "# Datanito-Persona-1\n\nI am Datanito-Persona-1, a local AI assistant by Datanito AI (datanito.com). Hello there."
+    out = strip_identity_preamble(reply, "hi")
+    assert "Persona" not in out and out == "Hello there."
