@@ -11,11 +11,13 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import html as _html
 import importlib.util
 import ipaddress
 import json
 import os
 import re
+import shutil
 import socket
 import ssl
 import subprocess
@@ -26,7 +28,7 @@ import urllib.error
 import urllib.request
 from dataclasses import asdict, dataclass
 from typing import Any, Optional
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, quote, quote_plus, unquote, urlparse
 
 MAX_FETCH_BYTES = 262144        # 256 KiB hard cap on raw response body
 MAX_CONTEXT_CHARS = 4000        # chars injected into the prompt
@@ -238,8 +240,6 @@ def _fetch_via_curl(url: str, max_chars: int, max_bytes: int) -> tuple[str, str,
 
     The effective URL after redirects is re-checked against the SSRF policy.
     """
-    import shutil, subprocess
-
     curl = shutil.which("curl")
     if not curl:
         return "", "", "curl not available"
@@ -324,15 +324,11 @@ _TAG_RE = re.compile(r"<[^>]+>")
 
 
 def _strip_html(fragment: str) -> str:
-    import html as _html
-
     return _html.unescape(_TAG_RE.sub("", fragment or "")).strip()
 
 
 def _ddg_target(href: str) -> str:
     """Unwrap DuckDuckGo's ``/l/?uddg=<encoded target>`` redirect wrapper."""
-    from urllib.parse import parse_qs, unquote
-
     raw = href or ""
     if raw.startswith("//"):
         raw = "https:" + raw
@@ -382,10 +378,6 @@ def _parse_ddg_results(page: str, max_results: int) -> list[dict[str, str]]:
 
 def _bing_target(href: str) -> str:
     """Unwrap Bing's ``/ck/a?u=a1<base64>`` redirect links when present."""
-    import base64
-    import html as _html
-    from urllib.parse import parse_qs, unquote
-
     raw = _html.unescape(href or "")
     try:
         qs = parse_qs(urlparse(raw).query)
@@ -496,7 +488,7 @@ def clean_search_query(text: str, limit: int = 180) -> str:
     q = re.sub(r"^\s*@(?:search|web)\s+", "", q, flags=re.I)
     q = re.sub(r"^\s*(?:can you|could you|would you|please|kindly|tell me|show me|find)\b[\s,]*", "", q, flags=re.I)
     q = re.sub(r"^\s*(?:what|which|who|when|where|why|how)\s+(?:is|are|was|were|does|do|did|has|have|had|will|would|can|could)\s+", "", q, flags=re.I)
-    q = re.sub(r"^\s*(?:what's|whats|who's|whos|where's|wheres|tell me about)\s+", "", q, flags=re.I)
+    q = re.sub(r"^\s*(?:what's|whats|who's|whos|where's|wheres|tell me about|about)\s+", "", q, flags=re.I)
     q = re.sub(r"^\s*(?:the|a|an)\s+", "", q, flags=re.I)
     q = re.sub(r"\s+", " ", q).strip(" ?.!,;:")
     return q[:limit] or (text or "").strip()[:limit]
@@ -530,21 +522,18 @@ def _search_fetch(url: str, accept: str = "text/html,*/*", ua: str = _SEARCH_UA)
 
 
 def _search_bing(q: str, n: int) -> list[dict[str, str]]:
-    from urllib.parse import quote_plus
 
     page = _search_fetch("https://www.bing.com/search?q=" + quote_plus(q))
     return _parse_bing_results(page, n)
 
 
 def _search_ddg_lite(q: str, n: int) -> list[dict[str, str]]:
-    from urllib.parse import quote_plus
 
     page = _search_fetch("https://lite.duckduckgo.com/lite/?q=" + quote_plus(q))
     return _parse_ddg_results(page, n)
 
 
 def _search_ddg_html(q: str, n: int) -> list[dict[str, str]]:
-    from urllib.parse import quote_plus
 
     page = _search_fetch("https://html.duckduckgo.com/html/?q=" + quote_plus(q))
     return _parse_ddg_results(page, n)
@@ -552,8 +541,6 @@ def _search_ddg_html(q: str, n: int) -> list[dict[str, str]]:
 
 def _search_brave(q: str, n: int) -> list[dict[str, str]]:
     """Brave rate-limits Python TLS fingerprints but serves curl fine."""
-    import shutil
-    from urllib.parse import quote_plus
 
     url = "https://search.brave.com/search?q=" + quote_plus(q)
     curl = shutil.which("curl")
@@ -574,7 +561,6 @@ def _search_brave(q: str, n: int) -> list[dict[str, str]]:
 
 def _search_google_news(q: str, n: int) -> list[dict[str, str]]:
     """Google News RSS: keyless, bot-tolerant, and strong for current facts."""
-    from urllib.parse import quote_plus
 
     page = _search_fetch(
         "https://news.google.com/rss/search?q=" + quote_plus(q) + "&hl=en-US&gl=US&ceid=US:en",
@@ -599,7 +585,6 @@ def _search_google_news(q: str, n: int) -> list[dict[str, str]]:
 
 def _search_wikipedia(q: str, n: int) -> list[dict[str, str]]:
     """Wikipedia search API: reliable, keyless, and factual for entities."""
-    from urllib.parse import quote, quote_plus
 
     api = ("https://en.wikipedia.org/w/api.php?action=query&list=search&format=json"
            "&srlimit=" + str(max(1, min(int(n), 10))) + "&srsearch=" + quote_plus(q))
@@ -670,7 +655,6 @@ _SEARCH_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
 
 
 def _cache_get(key: str) -> Optional[dict[str, Any]]:
-    import time
 
     hit = _SEARCH_CACHE.get(key)
     if not hit:
@@ -682,7 +666,6 @@ def _cache_get(key: str) -> Optional[dict[str, Any]]:
 
 
 def _cache_put(key: str, value: dict[str, Any]) -> None:
-    import time
 
     if len(_SEARCH_CACHE) > 32:
         _SEARCH_CACHE.clear()
@@ -716,7 +699,6 @@ def search_web(query: str, max_results: int = 5) -> dict[str, Any]:
 
     collected: list[dict[str, str]] = []
     errors: list[str] = []
-    import time
 
     start = time.monotonic()
     pool = futures.ThreadPoolExecutor(max_workers=4)
