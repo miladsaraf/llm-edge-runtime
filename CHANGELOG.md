@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.0.0
+- **First stable release**: LLM Edge Runtime graduates from beta to stable.
+- **Core platform**: Local AI workstation with chat, memory, vision, agent tools, web search, and projects.
+- **Models**: Datanito-OSS-1 1.5B (IQ4_XS + imatrix, q8_0 KV) as default; 3B/7B planned.
+- **Performance**: 40-60 tok/s on Apple Silicon; runs on NVIDIA/AMD/Intel/CPU via llama.cpp.
+- **Memory**: Persistent, query-gated, deduplicated, multilingual; answers recall from storage.
+- **Agent tools**: File CRUD with ask-first permissions, Finder reveal, background installs.
+- **Web search**: @search/@web in composer, auto-search for time-sensitive queries, web_search tool.
+- **Vision**: Image upload/analysis via bundled mmproj projector.
+- **Agent mode**: @mentions for skills, background installs with progress, permission prompts.
+- **Conversation management**: Hash URLs, pinning, edit/resend, bulk delete, project rename/delete.
+- **@mentions**: @search, @web, @pii-shield, @rag-eval, @approval, @pqc with silent application.
+- **Security**: Local-first, sandboxed agent, SSRF-hardened, GDPR/EU AI Act ready, Apache-2.0.
+- **Branding**: Datanito trademarks reserved (NOTICE), Apache-2.0 code.
+- **Docs**: Comparison table, demo assets, cross-platform matrix, enterprise security section.
+- **Tests**: 48 passing, CI configured.
+
 ## 0.12.12
 - Final demo video recorded: real typing, Agent file creation, @search, chat switching — all recorded at full speed in 1280×720 WebM + GIF.
 - README finalized: comparison table, demo assets embedded, cross-platform hardware matrix, honest performance numbers, enterprise security section.

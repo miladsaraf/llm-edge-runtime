@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "llm-edge-runtime"
-version = "0.12.12"
+version = "1.0.0"
 description = "RAM-governed local LLM runtime, sub-2ms prompt cache, persistent memory, native vision/voice workspace, and Datanito Stack integration."
 readme = "README.md"
 license = {text = "Apache-2.0"}
