@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.12
+- Final demo video recorded: real typing, Agent file creation, @search, chat switching — all recorded at full speed in 1280×720 WebM + GIF.
+- README finalized: comparison table, demo assets embedded, cross-platform hardware matrix, honest performance numbers, enterprise security section.
+- All demo/test artifacts cleaned from database. README assets refreshed (ui.png, demo.gif, demo.webm).
+- Tests: 48 passing.
+
 ## 0.12.11
 - Bare markup-tag answers (Instant mode emitting `<code><code>…` or `<code>Paris</code>`) are unwrapped to their text or treated as bad replies and retried; `<markdown>`/`<answer>` wrapper tags are stripped before HTML-to-Markdown conversion.
 - Identity-only replies (heading + self-introduction and nothing else) are detected and retried instead of falling back to showing the introduction; genuine identity questions are exempt.
