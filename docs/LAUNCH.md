@@ -4,15 +4,15 @@ Everything needed to publish tomorrow, in order. Nothing here requires new code.
 
 ---
 
-## 1. GitHub: `datanito/llm-edge-runtime` (the runtime)
+## 1. GitHub: `miladsaraf/llm-edge-runtime` (the runtime)
 
 The repo is initialized locally with everything committed. To publish:
 
-1. Create the public repo on github.com as **`datanito/llm-edge-runtime`** (no README/license auto-init — we have our own).
+1. Create the public repo on github.com as **`miladsaraf/llm-edge-runtime`** (no README/license auto-init — we have our own).
 2. Push:
    ```bash
    cd llm-edge-runtime
-   git remote add origin https://github.com/datanito/llm-edge-runtime.git
+   git remote add origin https://github.com/miladsaraf/llm-edge-runtime.git
    git push -u origin main
    ```
 3. Create a **Release `v0.12.5`** from the tag with the CHANGELOG 0.12.5 notes (major: local workstation, agent tools + permission mode, vision, persistent memory, hash chats + pinning).
@@ -101,7 +101,7 @@ Before publishing the model:
 
 1. **Bio** (Settings → Profile): one line —
    "Applied AI by Datanito — private local models & agents. LLM Edge Runtime:"
-   + link `https://github.com/datanito/llm-edge-runtime`.
+   + link `https://github.com/miladsaraf/llm-edge-runtime`.
 2. **Interests/tags:** `llm`, `local-ai`, `gguf`, `llama.cpp`, `agents`, `privacy`.
 3. **Avatar:** keep the current one if it's the logo; otherwise upload `assets/brand/user-logo/`
    mark on transparent (crops well in a circle).

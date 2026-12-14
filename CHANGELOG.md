@@ -2,6 +2,11 @@
 
 ## 1.0.0
 - **First stable release**: LLM Edge Runtime graduates from beta to stable.
+- **External providers**: add any OpenAI-compatible endpoint (OpenAI, OpenRouter, Groq, Together, LM Studio, LocalAI, company gateways) in Settings → Model; per-request routing keeps local chats local. Keys stored `0600` and masked in API responses.
+- **Mobile sidebar**: tapping the backdrop (or Escape) now dismisses the drawer on narrow screens.
+- **Grounded search**: keyless search now queries several sources in parallel (Google News RSS, Wikipedia, Bing, DuckDuckGo, Brave), scores every hit against the query, and drops bot-wall/unrelated pages before they reach the model. Injected results carry a strict one-sentence grounding directive, and creative prompts no longer trigger pointless searches.
+- **Search UI**: search answers show a `Sources` row with the domains that grounded them.
+- **README**: new banner artwork, refreshed screenshot and demo, provider section, corrected links.
 - **Core platform**: Local AI workstation with chat, memory, vision, agent tools, web search, and projects.
 - **Models**: Datanito-OSS-1 1.5B (IQ4_XS + imatrix, q8_0 KV) as default; 3B/7B planned.
 - **Performance**: 40-60 tok/s on Apple Silicon; runs on NVIDIA/AMD/Intel/CPU via llama.cpp.
@@ -15,7 +20,7 @@
 - **Security**: Local-first, sandboxed agent, SSRF-hardened, GDPR/EU AI Act ready, Apache-2.0.
 - **Branding**: Datanito trademarks reserved (NOTICE), Apache-2.0 code.
 - **Docs**: Comparison table, demo assets, cross-platform matrix, enterprise security section.
-- **Tests**: 48 passing, CI configured.
+- **Tests**: 50 passing, CI configured.
 
 ## 0.12.12
 - Final demo video recorded: real typing, Agent file creation, @search, chat switching — all recorded at full speed in 1280×720 WebM + GIF.

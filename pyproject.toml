@@ -13,10 +13,11 @@ authors = [{name = "Milad Saraf", email = "info@miladsaraf.com"}]
 keywords = ["llm-edge-runtime", "datanito-oss", "local-llm", "vllm", "llama-cpp", "ollama", "openai-api", "prompt-cache", "eu-ai-act", "datanito"]
 
 [project.urls]
-Homepage = "https://datanito.com"
-Author = "https://miladsaraf.com"
-Repository = "https://github.com/miladsaraf/llm-edge-runtime"
+Homepage = "https://github.com/miladsaraf/llm-edge-runtime"
+Source = "https://github.com/miladsaraf/llm-edge-runtime"
 Issues = "https://github.com/miladsaraf/llm-edge-runtime/issues"
+Company = "https://datanito.com"
+Author = "https://miladsaraf.com"
 
 [project.scripts]
 llm-edge = "llm_edge_runtime.cli:main"
@@ -27,7 +28,7 @@ where = ["src"]
 # Ship the zero-build web workstation UI inside the wheel/sdist so that
 # `llm-edge serve` works fully offline (no Node/npm build step required).
 [tool.setuptools.package-data]
-llm_edge_runtime = ["ui/*.html", "ui/*.css", "ui/*.js"]
+llm_edge_runtime = ["ui/*.html", "ui/*.css", "ui/*.js", "ui/*.svg", "ui/*.json"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

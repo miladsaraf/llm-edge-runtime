@@ -793,9 +793,14 @@ def _is_trivial_prompt(text: str) -> bool:
     return bool(t) and len(t) <= 60 and bool(_TRIVIAL_RE.match(t))
 
 
+_CREATIVE_RE = re.compile(r"\b(haiku|poem|poetry|story|joke|song|lyrics|essay|novel|slogan|caption|tweet|limerick)\b", re.I)
+
+
 def _search_skip_result(last_user: str) -> Optional[str]:
     if _is_trivial_prompt(last_user):
         return json.dumps({"error": "Search is not needed for a greeting or small talk. Answer directly in the user's language."})
+    if _CREATIVE_RE.search(last_user or ""):
+        return json.dumps({"error": "This is a creative writing request, not a fact lookup. Do not search; write the answer directly."})
     return None
 
 
@@ -1161,6 +1166,7 @@ def generate_reply(
     chat_template_kwargs: Optional[dict[str, Any]] = None,
     permission_callback: Optional[Any] = None,
     permission_mode: bool = False,
+    api_key: str = "",
 ) -> InferenceResult:
     t0 = time.perf_counter()
     temperature = max(0.0, min(2.0, float(temperature)))
@@ -1199,7 +1205,7 @@ def generate_reply(
         if hit is not None and _cacheable_reply(hit.reply):
             return InferenceResult(hit.reply, hit.reasoning if show_thinking else "", model, True, max(0.2, round((time.perf_counter() - t0) * 1000, 2)), 999.0, hit.tokens_saved, pii_total, 0.2, None, context_trimmed=context_trimmed)
 
-    adapter: BaseAdapter = get_adapter(backend, endpoint=endpoint, timeout=timeout)
+    adapter: BaseAdapter = get_adapter(backend, endpoint=endpoint, timeout=timeout, api_key=api_key)
     sampling = _sampling_extra(adapter, frequency_penalty)
     # Built-in Agent tools are executed here, server-side, for up to three
     # rounds; unknown (client) tools are returned untouched as before.
@@ -1423,6 +1429,7 @@ def _stream_reply_once(
     enable_thinking: Optional[bool] = None,
     chat_template_kwargs: Optional[dict[str, Any]] = None,
     reasoning_cap_chars: int = 8000,
+    api_key: str = "",
 ) -> Iterator[dict[str, Any]]:
     """Yield ``{'type':'delta','content':...}`` events then one ``{'type':'final', ...}``.
 
@@ -1468,7 +1475,7 @@ def _stream_reply_once(
             yield {"type": "final", "reply": reply, "reasoning": hit.reasoning if show_thinking else "", "cached": True, "ttft_ms": 0.2, "latency_ms": max(0.2, round((time.perf_counter() - t0) * 1000, 2)), "tokens_per_sec": 999.0, "tokens_saved": hit.tokens_saved, "pii_redacted_count": pii_total, "json_valid": None, "tool_calls": [], "finish_reason": "stop", "context_trimmed": context_trimmed}
             return
 
-    adapter = get_adapter(backend, endpoint=endpoint, timeout=timeout)
+    adapter = get_adapter(backend, endpoint=endpoint, timeout=timeout, api_key=api_key)
     wire = to_backend_messages(adapter.name, composed)
     parts: list[str] = []
     reasoning_parts: list[str] = []

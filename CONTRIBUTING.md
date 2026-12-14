@@ -5,7 +5,7 @@ Thanks for helping build private local AI. By contributing you agree to license 
 ## Setup
 
 ```bash
-git clone https://github.com/datanito/llm-edge-runtime.git
+git clone https://github.com/miladsaraf/llm-edge-runtime.git
 cd llm-edge-runtime
 pip install -e . pytest
 ```

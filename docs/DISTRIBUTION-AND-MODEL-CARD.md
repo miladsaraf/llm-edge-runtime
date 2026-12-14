@@ -4,8 +4,8 @@ Honest status of where things are and where they are *planned* to be. Nothing be
 
 | Channel | Status |
 | :-- | :-- |
-| GitHub source (`datanito/llm-edge-runtime`, Apache-2.0) | **prepared locally (committed + tagged), push pending** |
-| Install from GitHub: `pip install git+https://github.com/datanito/llm-edge-runtime.git` | works once the repo is public |
+| GitHub source (`miladsaraf/llm-edge-runtime`, Apache-2.0) | **prepared locally (committed + tagged), push pending** |
+| Install from GitHub: `pip install git+https://github.com/miladsaraf/llm-edge-runtime.git` | works once the repo is public |
 | PyPI package `llm-edge-runtime` | planned, not published |
 | Datanito-OSS-1 1.5B GGUF | **built and verified locally** (`datanito-oss-1-1.5b-iq4_xs.gguf`, ~1.2 GB, Apache-2.0); Hugging Face repo `datanito/Datanito-OSS-1-1.5B` prepared (card + files), upload pending account auth |
 | Ollama tag `datanito-oss-1:1.5b-iq4_xs` | serves the local GGUF; `:3b-q4_k_m` and `:7b-q4_k_m` reserved in config, **not released** |

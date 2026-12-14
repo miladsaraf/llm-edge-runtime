@@ -383,9 +383,10 @@ def _parse_ddg_results(page: str, max_results: int) -> list[dict[str, str]]:
 def _bing_target(href: str) -> str:
     """Unwrap Bing's ``/ck/a?u=a1<base64>`` redirect links when present."""
     import base64
+    import html as _html
     from urllib.parse import parse_qs, unquote
 
-    raw = href or ""
+    raw = _html.unescape(href or "")
     try:
         qs = parse_qs(urlparse(raw).query)
         u = qs.get("u", [""])[0]
@@ -474,73 +475,322 @@ def needs_auto_search(text: str) -> bool:
     return bool(t) and len(t) <= 300 and bool(_AUTO_SEARCH_RE.search(t))
 
 
-def search_web(query: str, max_results: int = 5) -> dict[str, Any]:
-    """Keyless web search across multiple engines (Bing, DuckDuckGo, Brave).
 
-    DuckDuckGo frequently bot-walls datacenter/home IPs with an HTTP 202
-    anomaly page, so engines are tried in order until one returns parseable
-    results. Same SSRF policy and size caps as ``fetch_web_context``.
-    Returns a prompt-ready ``text`` block plus structured ``results``.
+_SEARCH_STOPWORDS = {
+    "the", "a", "an", "is", "are", "was", "were", "what", "who", "whom", "whose",
+    "when", "where", "which", "why", "how", "does", "do", "did", "can", "could",
+    "will", "would", "should", "please", "tell", "me", "about", "of", "for", "to",
+    "in", "on", "at", "and", "or", "with", "latest", "current", "today", "now",
+    "won", "win", "winner", "news", "please", "give", "list", "some", "any",
+}
+
+
+def clean_search_query(text: str, limit: int = 180) -> str:
+    """Strip chat phrasing so engines see keywords, not a question.
+
+    "What is the latest Python release version?" becomes "latest Python release
+    version"; a raw phrase like "who won the 2024 Nobel Prize in Physics" keeps
+    its subject words. Engines return far better results for the cleaned form.
     """
+    q = (text or "").strip()
+    q = re.sub(r"^\s*@(?:search|web)\s+", "", q, flags=re.I)
+    q = re.sub(r"^\s*(?:can you|could you|would you|please|kindly|tell me|show me|find)\b[\s,]*", "", q, flags=re.I)
+    q = re.sub(r"^\s*(?:what|which|who|when|where|why|how)\s+(?:is|are|was|were|does|do|did|has|have|had|will|would|can|could)\s+", "", q, flags=re.I)
+    q = re.sub(r"^\s*(?:what's|whats|who's|whos|where's|wheres|tell me about)\s+", "", q, flags=re.I)
+    q = re.sub(r"^\s*(?:the|a|an)\s+", "", q, flags=re.I)
+    q = re.sub(r"\s+", " ", q).strip(" ?.!,;:")
+    return q[:limit] or (text or "").strip()[:limit]
+
+
+_SEARCH_UA = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+)
+_WIKI_UA = (
+    "LLM-Edge-Runtime/1.0 (https://github.com/miladsaraf/llm-edge-runtime; "
+    "info@miladsaraf.com) python-urllib"
+)
+
+# Hosts that are usually factual sources rather than republished noise.
+_TRUSTED_HOSTS = (
+    "wikipedia.org", "python.org", "github.com", "docs.", ".gov", ".edu",
+    "openai.com", "anthropic.com", "huggingface.co", "reuters.com", "apnews.com",
+    "bbc.com", "bbc.co.uk", "nature.com", "science.org", "arxiv.org",
+)
+
+
+def _search_fetch(url: str, accept: str = "text/html,*/*", ua: str = _SEARCH_UA) -> str:
+    req = urllib.request.Request(url, headers={
+        "User-Agent": ua, "Accept": accept, "Accept-Language": "en-US,en;q=0.9",
+    })
+    with _opener.open(req, timeout=FETCH_TIMEOUT) as resp:
+        if getattr(resp, "status", 200) >= 400:
+            raise ValueError(f"HTTP {resp.status}")
+        return _read_capped(resp, MAX_FETCH_BYTES).decode("utf-8", "replace")
+
+
+def _search_bing(q: str, n: int) -> list[dict[str, str]]:
     from urllib.parse import quote_plus
 
-    q = (query or "").strip()
-    if not q:
-        return {"ok": False, "error": "Missing search query", "results": [], "text": ""}
-    engines = (
-        ("brave", "https://search.brave.com/search?q=", _parse_brave_results),
-        ("duckduckgo-lite", "https://lite.duckduckgo.com/lite/?q=", _parse_ddg_results),
-        ("duckduckgo-html", "https://html.duckduckgo.com/html/?q=", _parse_ddg_results),
-        ("bing", "https://www.bing.com/search?q=", _parse_bing_results),
-    )
-    last_error = ""
-    for name, base, parser in engines:
-        if name == "brave":
-            # Brave rate-limits Python TLS fingerprints (HTTP 429) but serves
-            # curl fine; use it when available, else fall through to opener.
-            import shutil, subprocess
-            curl = shutil.which("curl")
-            if curl:
-                try:
-                    proc = subprocess.run(
-                        [curl, "-sL", "-m", "20", "-A",
-                         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-                         "-H", "Accept-Language: en-US,en;q=0.9", base + quote_plus(q)],
-                        capture_output=True, timeout=30)
-                    page = proc.stdout[:MAX_FETCH_BYTES].decode("utf-8", "replace") if proc.returncode == 0 else ""
-                except Exception as exc:  # noqa: BLE001
-                    page = ""
-                    last_error = f"brave: {exc}"
-                results = _parse_brave_results(page, int(max_results or 5)) if page else []
-                if results:
-                    lines = [f'Web search results for "{q}":']
-                    for i, r in enumerate(results, 1):
-                        lines.append(f"{i}. {r['title']} — {r['url']}\n   {r['snippet']}")
-                    return {"ok": True, "engine": "brave", "query": q, "results": results,
-                            "text": "\n".join(lines)[:MAX_CONTEXT_CHARS]}
-                last_error = last_error or "brave: no results parsed"
-                continue
+    page = _search_fetch("https://www.bing.com/search?q=" + quote_plus(q))
+    return _parse_bing_results(page, n)
+
+
+def _search_ddg_lite(q: str, n: int) -> list[dict[str, str]]:
+    from urllib.parse import quote_plus
+
+    page = _search_fetch("https://lite.duckduckgo.com/lite/?q=" + quote_plus(q))
+    return _parse_ddg_results(page, n)
+
+
+def _search_ddg_html(q: str, n: int) -> list[dict[str, str]]:
+    from urllib.parse import quote_plus
+
+    page = _search_fetch("https://html.duckduckgo.com/html/?q=" + quote_plus(q))
+    return _parse_ddg_results(page, n)
+
+
+def _search_brave(q: str, n: int) -> list[dict[str, str]]:
+    """Brave rate-limits Python TLS fingerprints but serves curl fine."""
+    import shutil
+    from urllib.parse import quote_plus
+
+    url = "https://search.brave.com/search?q=" + quote_plus(q)
+    curl = shutil.which("curl")
+    if curl:
         try:
-            req = urllib.request.Request(base + quote_plus(q), headers={
-                "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
-                "Accept": "text/html,*/*", "Accept-Language": "en-US,en;q=0.9"})
-            with _opener.open(req, timeout=FETCH_TIMEOUT) as resp:
-                if getattr(resp, "status", 200) >= 400:
-                    last_error = f"{name}: HTTP {resp.status}"
-                    continue
-                page = _read_capped(resp, MAX_FETCH_BYTES).decode("utf-8", errors="replace")
-        except Exception as exc:
-            last_error = f"{name}: {exc}"
+            proc = subprocess.run(
+                [curl, "-sL", "-m", "10", "-A", _SEARCH_UA,
+                 "-H", "Accept-Language: en-US,en;q=0.9", url],
+                capture_output=True, timeout=15,
+            )
+            page = proc.stdout.decode("utf-8", "replace") if proc.returncode == 0 else ""
+        except Exception:
+            page = ""
+        if page:
+            return _parse_brave_results(page, n)
+    return _parse_brave_results(_search_fetch(url), n)
+
+
+def _search_google_news(q: str, n: int) -> list[dict[str, str]]:
+    """Google News RSS: keyless, bot-tolerant, and strong for current facts."""
+    from urllib.parse import quote_plus
+
+    page = _search_fetch(
+        "https://news.google.com/rss/search?q=" + quote_plus(q) + "&hl=en-US&gl=US&ceid=US:en",
+        accept="application/rss+xml,application/xml;q=0.9,*/*;q=0.8",
+    )
+    results: list[dict[str, str]] = []
+    for item in re.findall(r"<item>(.*?)</item>", page, flags=re.S)[:n]:
+        def field(tag: str) -> str:
+            m = re.search(rf"<{tag}[^>]*>(.*?)</{tag}>", item, flags=re.S)
+            if not m:
+                return ""
+            raw = re.sub(r"<!\[CDATA\[(.*?)\]\]>", r"\1", m.group(1), flags=re.S)
+            return re.sub(r"\s+", " ", _strip_html(raw)).strip()
+
+        title, link = field("title"), field("link")
+        if not title or not link.startswith("http"):
             continue
-        results = parser(page, int(max_results or 5))
-        if results:
-            lines = [f'Web search results for "{q}":']
-            for i, r in enumerate(results, 1):
-                lines.append(f"{i}. {r['title']} — {r['url']}\n   {r['snippet']}")
-            return {"ok": True, "engine": name, "query": q, "results": results,
-                    "text": "\n".join(lines)[:MAX_CONTEXT_CHARS]}
-        last_error = f"{name}: no results parsed"
-    return {"ok": False, "error": last_error or "No results parsed", "results": [], "text": "", "query": q}
+        meta = " · ".join(x for x in (field("source"), field("pubDate")[:16]) if x)
+        results.append({"title": title, "url": link, "snippet": meta, "source": "google-news"})
+    return results
+
+
+def _search_wikipedia(q: str, n: int) -> list[dict[str, str]]:
+    """Wikipedia search API: reliable, keyless, and factual for entities."""
+    from urllib.parse import quote, quote_plus
+
+    api = ("https://en.wikipedia.org/w/api.php?action=query&list=search&format=json"
+           "&srlimit=" + str(max(1, min(int(n), 10))) + "&srsearch=" + quote_plus(q))
+    payload = json.loads(_search_fetch(api, accept="application/json", ua=_WIKI_UA))
+    results: list[dict[str, str]] = []
+    for hit in payload.get("query", {}).get("search", []):
+        title = str(hit.get("title") or "").strip()
+        if not title:
+            continue
+        results.append({
+            "title": title,
+            "url": "https://en.wikipedia.org/wiki/" + quote(title.replace(" ", "_")),
+            "snippet": re.sub(r"\s+", " ", _strip_html(str(hit.get("snippet") or ""))),
+            "source": "wikipedia",
+        })
+    return results
+
+
+def _distinctive_terms(query: str) -> list[str]:
+    words = [w for w in re.findall(r"[a-z0-9][a-z0-9.+]{2,}", (query or "").lower())
+             if w not in _SEARCH_STOPWORDS]
+    # A bare year matches half the internet; keep numbers only when nothing
+    # else remains ("2026" alone), otherwise score on the actual subject.
+    topical = [w for w in words if not re.fullmatch(r"\d{1,4}", w)]
+    return topical or words
+
+
+_TIME_SENSITIVE_RE = re.compile(
+    r"\b(latest|current|today|tonight|this week|news|weather|forecast|price|"
+    r"stock|score|who won|election|release date|breaking|update|now)\b", re.I)
+_DEFINITIONAL_RE = re.compile(r"^\s*(?:what|who|where|when|which)\s+(?:is|are|was|were|does|do)\b", re.I)
+
+
+def _query_intent(text: str) -> tuple[bool, bool]:
+    """(time_sensitive, definitional) — used to weight news vs. encyclopedic
+    sources so a finance column never answers "what is the capital of ..."."""
+    raw = text or ""
+    return bool(_TIME_SENSITIVE_RE.search(raw)), bool(_DEFINITIONAL_RE.search(raw))
+
+
+def _matched_terms(terms: list[str], result: dict[str, str]) -> int:
+    blob = f"{result.get('title') or ''} {result.get('snippet') or ''}".lower()
+    return sum(1 for t in terms
+               if re.search(r"(?<![a-z0-9])" + re.escape(t) + r"(?![a-z0-9])", blob))
+
+
+def _score_result(terms: list[str], result: dict[str, str],
+                  time_sensitive: bool = False, definitional: bool = False) -> int:
+    title = str(result.get("title") or "").lower()
+    snippet = str(result.get("snippet") or "").lower()
+    url = str(result.get("url") or "").lower()
+
+    def hits(text: str) -> int:
+        return sum(1 for t in terms if re.search(r"(?<![a-z0-9])" + re.escape(t) + r"(?![a-z0-9])", text))
+
+    score = hits(title) * 3 + hits(snippet)
+    if any(host in url for host in _TRUSTED_HOSTS):
+        score += 2
+    source = result.get("source") or ""
+    if source == "wikipedia":
+        score += 5 if definitional else 1
+    elif source == "google-news":
+        score += 5 if time_sensitive else -4
+    return score
+
+
+_SEARCH_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+
+
+def _cache_get(key: str) -> Optional[dict[str, Any]]:
+    import time
+
+    hit = _SEARCH_CACHE.get(key)
+    if not hit:
+        return None
+    if time.monotonic() - hit[0] > 120:
+        _SEARCH_CACHE.pop(key, None)
+        return None
+    return hit[1]
+
+
+def _cache_put(key: str, value: dict[str, Any]) -> None:
+    import time
+
+    if len(_SEARCH_CACHE) > 32:
+        _SEARCH_CACHE.clear()
+    _SEARCH_CACHE[key] = (time.monotonic(), value)
+
+
+def search_web(query: str, max_results: int = 5) -> dict[str, Any]:
+    """Keyless web search across several independent sources.
+
+    Engines are queried in parallel and every result is scored against the
+    query before it can reach the model: this drops engine bot-walls (DuckDuckGo
+    anomaly pages, Bing serving unrelated cached results) instead of feeding
+    them to a 1.5B model as facts. Same SSRF policy and caps as
+    ``fetch_web_context``. Returns a prompt-ready ``text`` block plus structured
+    ``results``.
+    """
+    from concurrent import futures
+
+    q = clean_search_query(query)
+    if not q:
+        return {"ok": False, "error": "Missing search query", "results": [], "text": "", "query": ""}
+    n = max(1, min(int(max_results or 5), 10))
+    cache_key = f"{q.lower()}|{n}"
+    cached = _cache_get(cache_key)
+    if cached is not None:
+        return cached
+    terms = _distinctive_terms(q)
+    time_sensitive, definitional = _query_intent(query)
+    sources = (_search_google_news, _search_wikipedia, _search_bing,
+               _search_ddg_lite, _search_ddg_html, _search_brave)
+
+    collected: list[dict[str, str]] = []
+    errors: list[str] = []
+    import time
+
+    start = time.monotonic()
+    pool = futures.ThreadPoolExecutor(max_workers=4)
+    pending = {pool.submit(fn, q, n) for fn in sources}
+    try:
+        while pending and time.monotonic() - start < 7.0:
+            done, pending = futures.wait(
+                pending, timeout=max(0.1, 7.0 - (time.monotonic() - start)),
+                return_when=futures.FIRST_COMPLETED,
+            )
+            for fut in done:
+                try:
+                    collected.extend(fut.result() or [])
+                except Exception as exc:  # noqa: BLE001 - one bad engine is not fatal
+                    errors.append(f"{type(exc).__name__}: {exc}"[:120])
+            if sum(1 for r in collected
+                   if _score_result(terms, r, time_sensitive, definitional) >= 3) >= n:
+                break
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+
+    # Keep each engine's own ranking, but order the engines by intent: a
+    # definitional question belongs to the encyclopedia, a "latest/news"
+    # question to the news index, and everything else to general web search.
+    groups: dict[str, list[dict[str, str]]] = {}
+    for result in collected:
+        groups.setdefault(str(result.get("source") or "web"), []).append(result)
+    if definitional and groups.get("wikipedia"):
+        priority = ["wikipedia", "web", "google-news"]
+    elif time_sensitive:
+        priority = ["google-news", "wikipedia", "web"]
+    else:
+        priority = ["web", "wikipedia", "google-news"]
+    ordered: list[dict[str, str]] = []
+    for name in priority + [k for k in groups if k not in priority]:
+        if definitional and name == "google-news":
+            continue  # finance/tech columns are not definitions
+        ordered.extend(groups.get(name, []))
+
+    picked: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for result in ordered:
+        source = str(result.get("source") or "web")
+        if _score_result(terms, result, time_sensitive, definitional) <= 0:
+            continue  # engine junk (bot walls, unrelated cached pages)
+        if source not in ("google-news", "wikipedia"):
+            # General engines sometimes ignore the query entirely. A single
+            # incidental word ("capital" in a finance column) is not a match;
+            # require the subject terms or a trusted source.
+            if _matched_terms(terms, result) < min(2, len(terms)):
+                continue
+        key = re.sub(r"\W+", "", (result.get("title") or "").lower())[:70] or result.get("url", "")
+        if key in seen:
+            continue
+        seen.add(key)
+        picked.append(result)
+        if len(picked) >= n:
+            break
+
+    if not picked:
+        return {"ok": False, "error": (errors[0] if errors else "No relevant results found"),
+                "results": [], "text": "", "query": q}
+
+    lines = [f'Web search results for "{q}":']
+    for i, result in enumerate(picked, 1):
+        line = f"{i}. {result['title']} — {result['url']}"
+        if result.get("snippet"):
+            line += f"\n   {result['snippet']}"
+        lines.append(line)
+    engines = sorted({r.get("source") or "web" for r in picked})
+    out = {"ok": True, "engine": ",".join(engines), "query": q, "results": picked,
+           "text": "\n".join(lines)[:MAX_CONTEXT_CHARS]}
+    _cache_put(cache_key, out)
+    return out
 
 
 def fetch_image_as_data_url(url: str, max_bytes: int = IMAGE_MAX_BYTES) -> dict[str, Any]:

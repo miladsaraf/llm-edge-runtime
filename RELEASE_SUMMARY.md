@@ -63,7 +63,7 @@
 
 | Step | Action | Who |
 |------|--------|-----|
-| 1. Create GitHub repo | `gh repo create datanito/llm-edge-runtime --public --description "Local AI workstation by Datanito"` | You (switch `gh` to `datanito` account) |
+| 1. Create GitHub repo | `gh repo create miladsaraf/llm-edge-runtime --public --description "Local AI workstation by Datanito"` | You (switch `gh` to `datanito` account) |
 | 2. Push code | `git push -u origin main && git push origin v0.12.12` | Me (once repo exists) |
 | 3. Create Release | GitHub UI → Releases → New → tag `v0.12.12` + CHANGELOG body | Me |
 | 4. Announce | Tue 10:00 CET push → Tue 16:00 CET HN Show → Tue 19:00 r/LocalLLaMA | Per LAUNCH.md |

@@ -53,7 +53,6 @@
           <button class="collapse-btn" id="chatsToggle" aria-expanded="true" aria-label="Toggle chats">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="chev"><use href="/static/icons.svg#chevron-down"></use></svg>
             <span>Chats</span>
-            <span id="chatCount" class="side-count"></span>
           </button>
           <button class="mini-btn" id="deleteAllChatsBtn" title="Delete all chats" aria-label="Delete all chats"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons.svg#trash"></use></svg></button>
           <button class="mini-btn" id="bulkChatBtn" title="Select chats" aria-label="Select chats"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><use href="/static/icons.svg#select-check"></use></svg></button>
@@ -400,6 +399,25 @@
         </div>
 
         <div class="set-group">
+          <div class="set-group-title">External providers<button id="providersRefresh" class="btn btn-sm">Refresh</button></div>
+          <p class="set-note">Any OpenAI-compatible endpoint works — OpenAI, OpenRouter, Groq, Together, LM Studio, LocalAI, or your own gateway. Keys are stored locally in <span class="mono">providers.json</span> and never sent anywhere except that endpoint.</p>
+          <div id="providerList" class="provider-list"></div>
+          <div class="provider-form">
+            <div class="prov-row">
+              <input id="provName" class="input" placeholder="Name (e.g. OpenRouter)" autocomplete="off" />
+              <input id="provModel" class="input" placeholder="Model id (e.g. gpt-4o-mini)" autocomplete="off" spellcheck="false" />
+            </div>
+            <input id="provBaseUrl" class="input" placeholder="Base URL (e.g. https://api.openai.com)" autocomplete="off" spellcheck="false" />
+            <input id="provKey" class="input" type="password" placeholder="API key (optional for local endpoints)" autocomplete="off" />
+            <div class="prov-actions">
+              <button class="btn btn-sm" id="provTestBtn">Test connection</button>
+              <span id="provStatus" class="set-note mono"></span>
+              <button class="btn btn-sm btn-primary" id="provSaveBtn">Add provider</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="set-group">
           <div class="set-group-title">Capabilities</div>
           <div class="set-row"><span class="set-label">Vision</span><span class="set-note">Experimental on 1.5B</span></div>
           <div class="set-row"><span class="set-label">Tools</span><span class="set-note">Tool calling</span></div>
@@ -482,6 +500,7 @@
           <div class="set-group-title">External</div>
           <div class="set-row"><span class="set-label">Ollama</span><span id="ollamaStatus" class="set-note mono">—</span><button class="btn btn-sm" id="ollamaDetectBtn">Detect</button></div>
           <div class="set-row"><span class="set-label">vLLM</span><span id="vllmStatus" class="set-note mono">—</span><button class="btn btn-sm" id="vllmDetectBtn">Detect</button></div>
+          <div class="set-row"><span class="set-note">Providers added above appear in the model menu; picking one routes that request to the remote endpoint, everything else stays local.</span></div>
         </div>
       </div>
 
@@ -507,7 +526,7 @@
         </div>
         <div class="set-group">
           <div class="set-group-title">Links</div>
-          <div class="set-row"><a class="inline-link" href="https://github.com/datanito/llm-edge-runtime" target="_blank">GitHub</a></div>
+          <div class="set-row"><a class="inline-link" href="https://github.com/miladsaraf/llm-edge-runtime" target="_blank">GitHub</a></div>
           <div class="set-row"><a class="inline-link" href="https://huggingface.co/datanito/Datanito-OSS-1-1.5B" target="_blank">Hugging Face</a></div>
           <div class="set-row"><a class="inline-link" href="https://datanito.com" target="_blank">Datanito</a></div>
         </div>

@@ -8,7 +8,7 @@ if ! command -v python3 >/dev/null 2>&1; then
 fi
 
 echo "Installing LLM Edge Runtime from GitHub..."
-python3 -m pip install --user --upgrade "git+https://github.com/datanito/llm-edge-runtime.git"
+python3 -m pip install --user --upgrade "git+https://github.com/miladsaraf/llm-edge-runtime.git"
 
 # Make the `llm-edge` command resolvable: pip --user may place scripts in a
 # user-base bin dir that is not on PATH. Link into ~/.local/bin and ensure it

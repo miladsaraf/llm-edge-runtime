@@ -24,10 +24,11 @@ DEFAULT_ENDPOINTS = {
     "ollama": "http://127.0.0.1:11434",
     "llamacpp": "http://127.0.0.1:8080",
     "vllm": "http://127.0.0.1:8000",
+    "openai": "",
     "demo": "",
 }
 
-BACKEND_NAMES = ("demo", "ollama", "llamacpp", "vllm")
+BACKEND_NAMES = ("demo", "ollama", "llamacpp", "vllm", "openai")
 
 
 class BackendError(RuntimeError):
@@ -74,14 +75,11 @@ class BackendHealth:
         }
 
 
-def _http_json(url: str, payload: Optional[dict[str, Any]], timeout: float, method: str = "POST") -> Any:
+def _http_json(url: str, payload: Optional[dict[str, Any]], timeout: float, method: str = "POST", headers: Optional[dict[str, str]] = None) -> Any:
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
-    req = urllib.request.Request(
-        url,
-        data=data,
-        method=method,
-        headers={"Content-Type": "application/json", "Accept": "application/json"},
-    )
+    merged = {"Content-Type": "application/json", "Accept": "application/json"}
+    merged.update(headers or {})
+    req = urllib.request.Request(url, data=data, method=method, headers=merged)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             raw = resp.read(8 * 1024 * 1024)
@@ -107,20 +105,29 @@ class BaseAdapter:
     default_endpoint = ""
     health_path = ""
 
-    def __init__(self, endpoint: str = "", timeout: float = 120.0, connect_timeout: float = 3.0) -> None:
+    def __init__(self, endpoint: str = "", timeout: float = 120.0, connect_timeout: float = 3.0, api_key: str = "") -> None:
         self.endpoint = (endpoint or self.default_endpoint or DEFAULT_ENDPOINTS.get(self.name, "")).rstrip("/")
         self.timeout = timeout
         self.connect_timeout = connect_timeout
+        self.api_key = (api_key or "").strip()
 
     # -- helpers ---------------------------------------------------------
+    def _auth_headers(self) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
+
     def _url(self, path: str) -> str:
+        if not self.endpoint:
+            raise BackendError(
+                f"No endpoint configured for the '{self.name}' backend. Pass --endpoint <base-url> "
+                "or add a provider in Settings → Model → Providers.",
+                backend=self.name, code="missing_endpoint", status=400)
         return f"{self.endpoint}{path}"
 
     def _post(self, path: str, payload: dict[str, Any], timeout: Optional[float] = None) -> Any:
-        return _http_json(self._url(path), payload, timeout or self.timeout)
+        return _http_json(self._url(path), payload, timeout or self.timeout, headers=self._auth_headers())
 
     def _get(self, path: str, timeout: Optional[float] = None) -> Any:
-        return _http_json(self._url(path), None, timeout or self.connect_timeout, method="GET")
+        return _http_json(self._url(path), None, timeout or self.connect_timeout, method="GET", headers=self._auth_headers())
 
     # -- contract --------------------------------------------------------
     def health(self) -> BackendHealth:
@@ -182,7 +189,9 @@ class BaseAdapter:
     def _iter_sse_events(self, url: str, payload: dict[str, Any], timeout: float) -> Iterator[dict[str, Any]]:
         """Yield ``{"content"/"reasoning"/"tool_calls"}`` deltas as they arrive."""
         data = json.dumps(payload).encode("utf-8")
-        req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json", "Accept": "text/event-stream"})
+        headers = {"Content-Type": "application/json", "Accept": "text/event-stream"}
+        headers.update(self._auth_headers())
+        req = urllib.request.Request(url, data=data, headers=headers)
         tool_calls: dict[int, dict[str, Any]] = {}
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -338,7 +347,7 @@ class OllamaAdapter(BaseAdapter):
 
     def stream_chat_events(self, model: str, messages: list[dict[str, Any]], **kwargs: Any) -> Iterator[dict[str, Any]]:
         payload = self._payload(model, messages, kwargs.get("temperature", 0.4), kwargs.get("top_p", 0.9), kwargs.get("max_tokens", 1024), kwargs.get("response_format"), kwargs.get("plan"), stream=True, tools=kwargs.get("tools"), tool_choice=kwargs.get("tool_choice"), enable_thinking=kwargs.get("enable_thinking"), chat_template_kwargs=kwargs.get("chat_template_kwargs"))
-        req = urllib.request.Request(self._url("/api/chat"), data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"})
+        req = urllib.request.Request(self._url("/api/chat"), data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json", **self._auth_headers()})
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                 for raw_line in resp:
@@ -475,21 +484,39 @@ class VLLMAdapter(OpenAICompatAdapter):
             return BackendHealth(self.name, False, self.endpoint, (time.perf_counter() - t0) * 1000, f"{exc} Start it with `vllm serve <model> --port 8000`.")
 
 
+class OpenAIAdapter(OpenAICompatAdapter):
+    """Any OpenAI-compatible provider (OpenAI, OpenRouter, Groq, LM Studio, ...)."""
+
+    name = "openai"
+    default_endpoint = ""
+    health_path = "/v1/models"
+
+    def health(self) -> BackendHealth:
+        t0 = time.perf_counter()
+        try:
+            data = self._get("/v1/models", timeout=self.connect_timeout)
+            models = [m.get("id", "") for m in data.get("data", []) if isinstance(m, dict)]
+            return BackendHealth(self.name, True, self.endpoint, (time.perf_counter() - t0) * 1000, "OpenAI-compatible provider is reachable.", models)
+        except BackendError as exc:
+            return BackendHealth(self.name, False, self.endpoint, (time.perf_counter() - t0) * 1000, str(exc))
+
+
 _ADAPTERS: dict[str, type[BaseAdapter]] = {
     "demo": DemoAdapter,
     "ollama": OllamaAdapter,
     "llamacpp": LlamaCppAdapter,
     "vllm": VLLMAdapter,
+    "openai": OpenAIAdapter,
 }
 
 
-def get_adapter(backend: str, endpoint: str = "", timeout: float = 120.0, connect_timeout: float = 3.0) -> BaseAdapter:
+def get_adapter(backend: str, endpoint: str = "", timeout: float = 120.0, connect_timeout: float = 3.0, api_key: str = "") -> BaseAdapter:
     """Factory for backend adapters; raises :class:`BackendError` on unknown names."""
     name = (backend or "demo").strip().lower()
     if name not in _ADAPTERS:
         raise BackendError(f"Unknown backend '{backend}'. Choose one of: {', '.join(BACKEND_NAMES)}.", code="unknown_backend", status=400)
-    return _ADAPTERS[name](endpoint=endpoint, timeout=timeout, connect_timeout=connect_timeout)
+    return _ADAPTERS[name](endpoint=endpoint, timeout=timeout, connect_timeout=connect_timeout, api_key=api_key)
 
 
-def check_health(backend: str, endpoint: str = "", connect_timeout: float = 3.0) -> BackendHealth:
-    return get_adapter(backend, endpoint=endpoint, connect_timeout=connect_timeout).health()
+def check_health(backend: str, endpoint: str = "", connect_timeout: float = 3.0, api_key: str = "") -> BackendHealth:
+    return get_adapter(backend, endpoint=endpoint, connect_timeout=connect_timeout, api_key=api_key).health()

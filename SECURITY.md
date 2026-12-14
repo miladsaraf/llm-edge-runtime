@@ -20,7 +20,7 @@ Security fixes are released for the latest version and backported at Datanito's 
 
 | Version | Supported |
 | :-- | :-- |
-| 0.12.x (current) | Yes |
+| 1.0.x (current) | Yes |
 | Older 0.x | No — please upgrade |
 
 ## Security model
@@ -31,6 +31,7 @@ LLM Edge Runtime is designed for deployment where prompts, documents, and memori
 - **Sandboxed agent tools.** All file operations resolve inside a single workspace root, with system locations blocked, size caps, no delete operation, and optional ask-first permission prompts for every mutating action.
 - **Hardened fetching.** Web fetch/search and remote images are SSRF-guarded (public-IP validation, redirect re-validation, size/time limits).
 - **Memory safety.** Secrets and PII-shaped text (API keys, emails, phone/IBAN patterns) are rejected from persistent memory. The optional Datanito guardrail stack (`llm-pii-shield`, `rag-eval-gate`, `agent-approval`) adds redaction, citation checks, and human approval for production deployments.
+- **Provider credentials stay local.** API keys for external OpenAI-compatible providers are stored in `~/.llm-edge-runtime/providers.json` with `0600` permissions, masked in every API response, never logged, and sent only to the endpoint the operator configured. Remote providers are an explicit opt-in per request.
 - **Minimal supply chain.** Zero runtime dependencies — the runtime uses only the Python standard library; the model backend (llama.cpp/Ollama/vLLM) is operator-chosen.
 
 ## Privacy, GDPR and EU AI Act alignment
