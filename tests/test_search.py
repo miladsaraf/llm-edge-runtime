@@ -24,9 +24,7 @@ def _clear_search_cache():
 def test_clean_search_query_strips_question_stems():
     assert S.clean_search_query("What is the capital of Australia?") == "capital of Australia"
     assert S.clean_search_query("@search What is the capital of Australia?") == "capital of Australia"
-    # Pins current behavior: "tell me" is stripped, leaving "about the moon"
-    # (PR3 removes the now-leading "about" as a follow-up fix).
-    assert S.clean_search_query("Tell me about the moon") == "about the moon"
+    assert S.clean_search_query("Tell me about the moon") == "moon"
     assert S.clean_search_query("Keep  spaces   and   punctuation!!") == "Keep spaces and punctuation"
 
 
