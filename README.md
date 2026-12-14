@@ -13,7 +13,7 @@
 <p align="center"><b>Your own AI lab, on your own machine.</b><br>
 A private local AI workstation by <a href="https://datanito.com">Datanito</a> — chat with persistent memory, inspect images, search the web, run permission-gated file tools, and plug in any OpenAI-compatible model. Nothing leaves your computer unless you ask it to.</p>
 
-<p align="center"><img src="assets/demo.gif" alt="LLM Edge Runtime demo: chatting, agent file creation and switching conversations" width="100%"></p>
+<p align="center"><img src="assets/demo.gif" alt="LLM Edge Runtime demo: local chat, agent file creation, grounded web search and theme switching" width="100%"></p>
 
 <details>
 <summary>UI preview &amp; WebM demo</summary>
