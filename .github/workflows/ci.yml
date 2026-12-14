@@ -6,10 +6,17 @@ on:
     branches: [main]
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ["3.9", "3.11", "3.13"]
+        os: [ubuntu-latest]
+        python-version: ["3.11", "3.13"]
+        include:
+          # ubuntu-latest no longer ships Python 3.9; pin the oldest supported
+          # interpreter to an older image so the floor stays tested.
+          - os: ubuntu-22.04
+            python-version: "3.9"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
