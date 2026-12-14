@@ -25,6 +25,12 @@ Zero runtime dependencies is a hard rule: the runtime itself uses only the Pytho
 4. If you touch the UI, verify in a real browser at desktop and mobile widths, dark and light themes. No gradients, no emoji-as-icons (use the SVG sprite in `ui/icons.svg`), grayscale UI tokens only.
 5. Update `CHANGELOG.md` under the current unreleased heading, and keep README claims accurate — we publish measured numbers only.
 
+## Branch & pull-request workflow
+
+- Never commit directly to `main`. Use one focused branch per change: `docs/…`, `test/…`, `fix/…`, `ci/…`.
+- Open an issue first for anything beyond a typo, and reference it in the PR (`Closes #123`).
+- The full check suite above must be green locally *and* in CI before merge. Keep each PR to one real improvement — no empty or cosmetic-only PRs.
+
 ## Reporting bugs
 
 Open an issue with: version (`/v1/health`), backend + exact start commands, the prompt/turn that failed, and what you expected. For anything security-sensitive, follow [SECURITY.md](SECURITY.md) instead of opening a public issue.

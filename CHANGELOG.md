@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- **Performance claim corrected**: README, Hugging Face card, and profile now cite the measured ~40 tok/s median (37–44 tok/s, 16 GB Apple Silicon); the 1.0.0 notes' unverified 40–60 range is superseded.
+- **Docs/hygiene**: removed unreferenced legacy `assets/demo.svg` placeholder; documented the branch + pull-request workflow in CONTRIBUTING.
+- **Tests**: search-helper and provider edge-case coverage added (see PRs linked from the changelog entries below).
+
 ## 1.0.0
 - **First stable release**: LLM Edge Runtime graduates from beta to stable.
 - **External providers**: add any OpenAI-compatible endpoint (OpenAI, OpenRouter, Groq, Together, LM Studio, LocalAI, company gateways) in Settings → Model; per-request routing keeps local chats local. Keys stored `0600` and masked in API responses.
