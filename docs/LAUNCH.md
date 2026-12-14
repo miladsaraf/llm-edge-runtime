@@ -6,18 +6,17 @@ Everything needed to publish tomorrow, in order. Nothing here requires new code.
 
 ## 1. GitHub: `miladsaraf/llm-edge-runtime` (the runtime)
 
-The repo is initialized locally with everything committed. To publish:
+**Status: published.** The repo is public, `main` is pushed, tag `v1.0.0` exists, and the GitHub Release is live at
+<https://github.com/miladsaraf/llm-edge-runtime/releases/tag/v1.0.0>. CI is green on Python 3.9/3.11/3.13.
 
-1. Create the public repo on github.com as **`miladsaraf/llm-edge-runtime`** (no README/license auto-init — we have our own).
-2. Push:
-   ```bash
-   cd llm-edge-runtime
-   git remote add origin https://github.com/miladsaraf/llm-edge-runtime.git
-   git push -u origin main
-   ```
-3. Create a **Release `v0.12.5`** from the tag with the CHANGELOG 0.12.5 notes (major: local workstation, agent tools + permission mode, vision, persistent memory, hash chats + pinning).
-4. Repo settings: description *"Local AI workstation by Datanito — run Datanito-OSS-1 on your own machine. Private memory, agent tools, vision, web search."* Topics: `llm`, `local-ai`, `llamacpp`, `gguf`, `privacy`, `agent`, `datanito`.
-5. Pin the release; link the repo from the Hugging Face model card (already does).
+Done:
+1. Public repo **`miladsaraf/llm-edge-runtime`** (no auto-init; our README and LICENSE are the source of truth).
+2. `git push -u origin main` plus the `v1.0.0` tag.
+3. **Release `v1.0.0`** with the CHANGELOG 1.0.0 notes (external providers, rebuilt grounded search, mobile sidebar fix, fresh assets).
+4. Description and topics (`llm`, `local-ai`, `llamacpp`, `gguf`, `privacy`, `agent`, `datanito`, `openai-api`) set.
+5. Repo is linked from the Hugging Face model card.
+
+Verify after any future push: `banner.jpg`, `demo.gif`, `demo.webm`, `ui.png`, `flow.svg`, `benchmark.svg` all return 200 from `raw.githubusercontent.com`.
 
 **Why GitHub for the runtime:** code, issues, releases, and discoverability for developers happen there. It's the front door.
 
@@ -57,7 +56,7 @@ Yes — Hugging Face is the right home for the model: it's where GGUF users, lla
 - Product Hunt (one launch day, team ready to reply all day)
 - Awesome-list submissions: `awesome-llm`, local-ai lists, MCP/agent lists (tools story fits)
 
-**Release timing (Germany/EU audience):** push GitHub **Tuesday 10:00 CET** (EU dev morning; HF model is already live so links resolve) → X/LinkedIn teaser Tue 12:00 → **HN Show Tue 16:00 CET** (09:00 PT overlap) → **r/LocalLLaMA Tue 19:00 CET** (EU evening + US afternoon) → Product Hunt Wed (US morning) if used. Reply to everything in week one; ship a fast follow-up release from feedback. Momentum beats a single spike.
+**Release timing (Germany/EU audience, Monday 14 Dec 2026):** GitHub push **11:30 CET** (done; repo + v1.0.0 Release live, HF model already public so links resolve) → X/LinkedIn teaser **12:00 CET** → **HN Show 16:00 CET** (09:00 PT overlap) → **r/LocalLLaMA 19:00 CET** (EU evening + US afternoon) → Product Hunt Tue (US morning) if used. Reply to everything in week one; ship a fast follow-up release from feedback. Momentum beats a single spike.
 
 **Messaging pillars (rotate, don't dump all at once):**
 1. *Private by architecture* — everything local, memory on your disk.
@@ -76,7 +75,7 @@ Yes — Hugging Face is the right home for the model: it's where GGUF users, lla
 | 12–25s | Chat: "my name is Milad and I prefer…" → ask "what do you know about me?" | "It remembers — privately, on this disk. Ask it later, in any language, and it answers from memory, not guesses." |
 | 25–40s | Attach an image, ask about it | "It sees images too — vision projector loaded locally." |
 | 40–55s | Agent + Ask-first: "create an index.html…" → Allow → Finder pops the file open | "And with permission prompts, it creates real files — you approve every change, on top of the composer." |
-| 55–70s | `@search what is datanito` → cited answer | "Web search when it needs the world — and it knows when it doesn't." |
+| 55–70s | `@search What is the capital of Australia?` → "Canberra" + Sources row | "Web search when it needs the world — and it knows when it doesn't." |
 | 70–85s | Settings → Performance + About | "You control the effort and the machine budget. Apache-2.0 code, trademark-protected brand. By Datanito." |
 | 85–90s | End card: GitHub + HF handles | "Links below. Star, download the model, hack on it." |
 
@@ -84,13 +83,13 @@ Yes — Hugging Face is the right home for the model: it's where GGUF users, lla
 
 ## 5. Launch-day checklist
 
-- [ ] GitHub repo public + Release v0.12.5 + topics/description set
+- [x] GitHub repo public + Release v1.0.0 + topics/description set (CI green)
 - [ ] HF model repo public with card + both files (gguf + mmproj) verified
 - [ ] datanito.com mentions the runtime (one paragraph + links)
 - [ ] Video uploaded (YouTube), clip cut for X/LinkedIn
 - [ ] HN Show post scheduled with reply coverage
 - [ ] r/LocalLLaMA post with honest numbers
-- [ ] README demo GIF/screenshot current (assets/ui.png is fresh)
+- [x] README demo GIF/screenshot current — demo shows local chat, agent file creation, and a grounded `@search` answer
 - [ ] Watch issues/comments for 48h; ship fast fixes, changelog them
 
 ## 5b. Hugging Face profile optimization (`datanito`)
