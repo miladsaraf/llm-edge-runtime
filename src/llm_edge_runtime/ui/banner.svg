@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" role="img" aria-label="LLM Edge Runtime by Datanito">
+  <title>LLM Edge Runtime by Datanito</title>
+  <rect width="1200" height="380" fill="#111111"/>
+  <g transform="translate(500 36) scale(0.78)">
+    <polygon points="94,58 122,58 160,112 132,112 110,82 80,124 126,198 98,198 46,124" fill="#F5F1E8"/>
+    <polygon points="98,124 120,124 136,148 114,148" fill="#F5F1E8"/>
+    <polygon points="132,40 162,40 210,118 170,174 140,174 178,118" fill="#F5F1E8"/>
+    <rect x="114" y="178" width="96" height="20" fill="#D86E4A"/>
+  </g>
+  <text x="600" y="302" text-anchor="middle" style="font-family:-apple-system,system-ui,sans-serif;font-size:56px;font-weight:700;letter-spacing:-1px;fill:#F5F1E8">LLM Edge Runtime</text>
+  <text x="600" y="342" text-anchor="middle" style="font-family:-apple-system,system-ui,sans-serif;font-size:20px;fill:#AAAAAA">by Datanito · Private local AI workstation</text>
+</svg>

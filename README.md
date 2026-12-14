@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/banner.svg" alt="LLM Edge Runtime by Datanito" width="100%"></p>
+<p align="center"><img src="banner.svg" alt="LLM Edge Runtime by Datanito" width="100%"></p>
 
 <p align="center">
   <a href="https://github.com/datanito/llm-edge-runtime/actions/workflows/ci.yml"><img src="https://github.com/datanito/llm-edge-runtime/actions/workflows/ci.yml/badge.svg" alt="tests"></a>
@@ -12,14 +12,14 @@
 <p align="center"><b>Your own AI lab, on your own machine.</b><br>
 A private local AI workstation by <a href="https://datanito.com">Datanito</a> — chat with persistent memory, inspect images, search the web, and run permission-gated file tools across macOS, Linux, and Windows. Nothing leaves your computer unless you ask it to.</p>
 
-<p align="center"><img src="assets/demo.gif" alt="LLM Edge Runtime demo: chatting and switching conversations" width="100%"></p>
+<p align="center"><img src="demo.gif" alt="LLM Edge Runtime demo: chatting and switching conversations" width="100%"></p>
 
 <details>
 <summary>UI preview &amp; 24-second WebM demo</summary>
 
-<p align="center"><img src="assets/ui.png" alt="LLM Edge Runtime web UI: sidebar, chat composer and starter prompts" width="100%"></p>
+<p align="center"><img src="ui.png" alt="LLM Edge Runtime web UI: sidebar, chat composer and starter prompts" width="100%"></p>
 
-<p align="center"><a href="assets/demo.webm">Watch the 24-second demo (WebM)</a></p>
+<p align="center"><a href="demo.webm">Watch the 24-second demo (WebM)</a></p>
 
 </details>
 
@@ -38,7 +38,7 @@ LLM Edge Runtime sits in front of your local model server (`llama.cpp`, Ollama, 
 | **Drop-in OpenAI API** | `/v1/chat/completions` with SSE streaming, prompt cache, zero runtime dependencies, and `127.0.0.1` binding by default |
 | **Guardrails stack-ready** | Detects the Datanito privacy, RAG grounding, and agent oversight packages when installed |
 
-<p align="center"><img src="assets/flow.svg" alt="Architecture: surfaces, runtime core, agent tools, backends" width="100%"></p>
+<p align="center"><img src="flow.svg" alt="Architecture: surfaces, runtime core, agent tools, backends" width="100%"></p>
 
 ## Quick start
 
@@ -81,7 +81,7 @@ print(
 
 The runtime adds no GPU work of its own — speed comes from reuse and routing: `cache_prompt` KV reuse across turns, an exact-match prompt cache (repeat questions answer in ~0.0s), effort routing that skips reasoning tokens on simple prompts, and a RAM governor (`q8_0` KV cache, flash attention, plan-sized batches). The stack runs across **NVIDIA (CUDA), AMD (ROCm/Vulkan), Intel GPUs, Apple Silicon (Metal), and CPU-only machines** on Linux, macOS, and Windows through `llama.cpp`, Ollama, or vLLM — the governor detects available RAM/VRAM and sizes budgets accordingly. On a 16 GB baseline machine, the bundled 1.5B answers simple turns in ~1s and generates at roughly **40–60 tok/s**; long-form writing and images are slower. The gateway's own overhead with the demo backend (no model) is measured below — reproduce with `python benchmarks/bench.py`:
 
-<p align="center"><img src="assets/benchmark.svg" alt="Measured overhead" width="100%"></p>
+<p align="center"><img src="benchmark.svg" alt="Measured overhead" width="100%"></p>
 
 ## How it compares
 

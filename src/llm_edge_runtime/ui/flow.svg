@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" role="img" aria-label="LLM Edge Runtime architecture">
+  <title>Architecture: surfaces, runtime core, backends, hardware</title>
+  <style>
+    .t { font-family: -apple-system, system-ui, sans-serif; fill: #111; }
+    .s { font-family: -apple-system, system-ui, sans-serif; fill: #666; font-size: 15px; }
+    .h { font-family: -apple-system, system-ui, sans-serif; font-size: 19px; font-weight: 600; fill: #111; }
+    .box { fill: #fff; stroke: #111; stroke-width: 1.5; }
+    .acc { fill: #D86E4A; }
+    .arr { stroke: #111; stroke-width: 2; fill: none; marker-end: url(#ah); }
+  </style>
+  <defs>
+    <marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#111"/></marker>
+  </defs>
+
+  <rect class="box" x="20" y="90" width="240" height="130" rx="14"/>
+  <rect class="acc" x="20" y="90" width="240" height="6" rx="3"/>
+  <text class="h" x="44" y="132">Edge surfaces</text>
+  <text class="s" x="44" y="160">Web UI + TUI</text>
+  <text class="s" x="44" y="183">OpenAI /v1 API</text>
+  <text class="s" x="44" y="206">Hash chats · pinning</text>
+
+  <rect class="box" x="330" y="90" width="300" height="130" rx="14"/>
+  <rect class="acc" x="330" y="90" width="300" height="6" rx="3"/>
+  <text class="h" x="354" y="132">Runtime core</text>
+  <text class="s" x="354" y="160">Prompt cache · Memory · Governor</text>
+  <text class="s" x="354" y="183">@web fetch · @search · skills</text>
+  <text class="s" x="354" y="206">Effort routing · reasoning budget</text>
+
+  <rect class="box" x="700" y="90" width="260" height="130" rx="14"/>
+  <rect class="acc" x="700" y="90" width="260" height="6" rx="3"/>
+  <text class="h" x="724" y="132">Agent tools</text>
+  <text class="s" x="724" y="160">Files · search · organize</text>
+  <text class="s" x="724" y="183">Ask-first permissions</text>
+  <text class="s" x="724" y="206">Finder reveal</text>
+
+  <rect class="box" x="1010" y="90" width="170" height="130" rx="14"/>
+  <rect class="acc" x="1010" y="90" width="170" height="6" rx="3"/>
+  <text class="h" x="1032" y="132">Backends</text>
+  <text class="s" x="1032" y="160">llama.cpp</text>
+  <text class="s" x="1032" y="183">Ollama · vLLM</text>
+  <text class="s" x="1032" y="206">Vision via mmproj</text>
+
+  <path class="arr" d="M260 155 H322"/>
+  <path class="arr" d="M630 155 H692"/>
+  <path class="arr" d="M960 155 H1002"/>
+
+  <rect x="330" y="262" width="540" height="64" rx="12" fill="#111"/>
+  <text x="600" y="290" text-anchor="middle" style="font-family:-apple-system,system-ui,sans-serif;font-size:16px;font-weight:600;fill:#fff">Datanito-OSS-1 · 1.5B IQ4_XS</text>
+  <text x="600" y="312" text-anchor="middle" style="font-family:-apple-system,system-ui,sans-serif;font-size:13px;fill:#bbb">runs 100% locally · cache_prompt KV reuse · q8_0 KV cache</text>
+  <path class="arr" d="M1095 220 V294 H878"/>
+</svg>
