@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+title: LLM Edge Runtime
+message: "If you use this software, please cite it as below."
+authors:
+  - family-names: Saraf
+    given-names: Milad
+    affiliation: Datanito
+abstract: "Private local AI workstation by Datanito: a local OpenAI-compatible gateway with persistent memory, vision, web search, sandboxed agent tools, prompt cache and a RAM governor."
+version: 1.0.0
+date-released: 2026-12-14
+url: "https://github.com/miladsaraf/llm-edge-runtime"
+repository-code: "https://github.com/miladsaraf/llm-edge-runtime"
+license: Apache-2.0
+keywords: ["llm", "local-ai", "llama.cpp", "openai-compatible", "edge", "vision", "agents"]

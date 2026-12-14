@@ -10,6 +10,8 @@
   <a href="https://huggingface.co/datanito/Datanito-OSS-1-1.5B"><img src="https://img.shields.io/badge/model-Datanito--OSS--1--1.5B-yellow?style=flat-square" alt="Model on Hugging Face"></a>
 </p>
 
+<p align="center"><b>Deutsch:</b> <a href="docs/de/README.md">Kurzbeschreibung (Deutsch)</a></p>
+
 <p align="center"><b>Your own AI lab, on your own machine.</b><br>
 A private local AI workstation by <a href="https://datanito.com">Datanito</a> — chat with persistent memory, inspect images, search the web, run permission-gated file tools, and plug in any OpenAI-compatible model. Nothing leaves your computer unless you ask it to.</p>
 
