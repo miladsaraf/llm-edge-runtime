@@ -13,7 +13,7 @@ Honest status of where things are and where they are *planned* to be. Nothing be
 The runtime works today with any model your backend already serves (`--model <name>`).
 The default model is `datanito-oss-1:1.5b-iq4_xs`, whose GGUF is built and verified on a local
 16 GB Mac. The 3B and 7B catalogue entries are placeholders for a later release. The training
-pipeline lives in [Datanito-OSS-models](https://github.com/miladsaraf/Datanito-OSS-models)
+weights and card are published at [datanito/Datanito-OSS-1-1.5B](https://huggingface.co/datanito/Datanito-OSS-1-1.5B)
 (`configs/family.json` pins the bases and quant recipes).
 
 ## Model card (Datanito-OSS-1-1.5B)
@@ -22,4 +22,4 @@ pipeline lives in [Datanito-OSS-models](https://github.com/miladsaraf/Datanito-O
 - Family (catalogue only, not released): `3b-q4_k_m` (Qwen3.5-4B) and `7b-q4_k_m` (Qwen3.5-9B), Q4_K_M
 - Training data: permissive only (Apache-2.0 / CC-BY-4.0), licence-gated and pinned
 - Release gates (models repo `configs/eval.json`): JSON Schema validity >= 0.99, tool-call exact match >= 0.97, zero hallucinated tool names, per-size latency gates
-- Measured at smoke scale (q8_0 KV cache): schema validity 0.75, tool-call accuracy 0.31, unknown-tool rate 0.0. The first two are **below** the full-scale gates; treat this release as a text/vision smoke model, not a production tool-caller yet. Full model card: [artifacts/MODEL_CARD.1.5b.md](https://github.com/miladsaraf/Datanito-OSS-models/blob/main/artifacts/MODEL_CARD.1.5b.md).
+- Measured at smoke scale (q8_0 KV cache): schema validity 0.75, tool-call accuracy 0.31, unknown-tool rate 0.0. The first two are **below** the full-scale gates; treat this release as a text/vision smoke model, not a production tool-caller yet. Full model card: the model card on Hugging Face.

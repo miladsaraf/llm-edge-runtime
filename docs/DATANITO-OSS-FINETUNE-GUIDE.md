@@ -1,6 +1,6 @@
 # Datanito-OSS-1 Fine-Tuning & Slimming Guide
 
-The training pipeline lives in [Datanito-OSS-models](https://github.com/miladsaraf/Datanito-OSS-models);
+The released weights and their model card live at [datanito/Datanito-OSS-1-1.5B](https://huggingface.co/datanito/Datanito-OSS-1-1.5B);
 this runtime serves the result. Lead release: **Datanito-OSS-1-1.5B** (`datanito-oss-1:1.5b-iq4_xs`).
 
 1. **Family & pins:** `configs/family.json` pins the bases — 1.5b on `Qwen/Qwen3.5-2B`, 3b on `Qwen/Qwen3.5-4B`, 7b on `Qwen/Qwen3.5-9B` (all Apache-2.0, vision-capable). The 1.5b release quantizes to **IQ4_XS with imatrix**; 3b/7b to **Q4_K_M**. All releases run with **q8_0 KV cache** here (`build_runtime_plan` sets `kv_cache_type="q8_0"`).
