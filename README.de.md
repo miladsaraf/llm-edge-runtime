@@ -10,10 +10,10 @@
   <a href="https://huggingface.co/datanito/Datanito-OSS-1-1.5B"><img src="https://img.shields.io/badge/model-Datanito--OSS--1--1.5B-yellow?style=flat-square" alt="Model on Hugging Face"></a>
 </p>
 
-<p align="center"><a href="README.md">English</a> | <a href="README.de.md">Deutsch</a></p>
+<p align="center"><a href="README.md">English</a> | <b>Deutsch</b></p>
 
 <p align="center"><b>Ihr eigenes KI-Labor — auf Ihrem eigenen Rechner.</b><br>
-Eine private lokale KI-Workstation von <a href="https://datanito.com">Datanito</a> — chatten mit persistentem Gedächtnis, Bilder prüfen, im Web suchen, berechtigungsgesteuerte Datei-Tools ausführen und beliebige OpenAI-kompatible Modelle einbinden. Nichts verlässt Ihren Computer, außer auf Ihren Wunsch.</p>
+Eine private lokale KI-Workstation von <a href="https://datanito.com">Datanito</a> — chatten mit persistentem Gedächtnis, Bilder prüfen, im Web suchen, berechtigungsgesteuerte Datei-Tools ausführen und beliebige OpenAI-kompatible Modelle einbinden. Nichts verlässt Ihren Computer, außer auf Ihren Wunsch. Entwickelt für den Einsatz in der EU, den USA und international.</p>
 
 <p align="center"><img src="assets/demo.gif" alt="LLM Edge Runtime Demo: lokaler Chat, Agent-Dateierstellung, geerdete Websuche und Theme-Wechsel" width="100%"></p>
 
