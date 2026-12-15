@@ -10,7 +10,7 @@
   <a href="https://huggingface.co/datanito/Datanito-OSS-1-1.5B"><img src="https://img.shields.io/badge/model-Datanito--OSS--1--1.5B-yellow?style=flat-square" alt="Model on Hugging Face"></a>
 </p>
 
-<p align="center"><b>Deutsch:</b> <a href="docs/de/README.md">Kurzbeschreibung (Deutsch)</a></p>
+<p align="center"><b>English</b> | <a href="README.de.md">Deutsch</a> · <a href="docs/de/README.md">Deutsche Kurzbeschreibung</a></p>
 
 <p align="center"><b>Your own AI lab, on your own machine.</b><br>
 A private local AI workstation by <a href="https://datanito.com">Datanito</a> — chat with persistent memory, inspect images, search the web, run permission-gated file tools, and plug in any OpenAI-compatible model. Nothing leaves your computer unless you ask it to.</p>
@@ -46,7 +46,7 @@ LLM Edge Runtime sits in front of your model server — `llama.cpp`, Ollama, vLL
 
 ## Quick start
 
-**1. Get the model** — [Datanito-OSS-1-1.5B on Hugging Face](https://huggingface.co/datanito/Datanito-OSS-1-1.5B): the GGUF (~1.2 GB) and its vision projector (~640 MB).
+**1. Get the model** — [Datanito-OSS-1-1.5B on Hugging Face](https://huggingface.co/datanito/Datanito-OSS-1-1.5B): the GGUF (1.23 GB) and its vision projector (668 MB).
 
 **2. Start the backend** (`llama.cpp` shown; Ollama and vLLM work too):
 
@@ -135,7 +135,7 @@ The runtime adds no GPU work of its own — speed comes from reuse and routing: 
 
 **Do I need a GPU?** No. CUDA, ROCm/Vulkan, Intel GPUs, Apple Silicon Metal, and CPU-only all work through `llama.cpp`; the governor sizes the plan to the machine it finds.
 
-**What hardware and OS do I need?** Linux, macOS, or Windows on any modern laptop or desktop. The bundled 1.5B (`IQ4_XS`, ~1.2 GB) fits smaller memory budgets via the Eco governor. Bigger models follow your backend's memory rules (`llama.cpp` partial offload `-ngl` splits layers between GPU and system RAM).
+**What hardware and OS do I need?** Linux, macOS, or Windows on any modern laptop or desktop. The bundled 1.5B (`IQ4_XS`, 1.23 GB) fits smaller memory budgets via the Eco governor. Bigger models follow your backend's memory rules (`llama.cpp` partial offload `-ngl` splits layers between GPU and system RAM).
 
 **Can I use GPT-4o, Claude, or a hosted open model?** Yes — add any OpenAI-compatible endpoint in Settings → Model → External providers. Provider-specific features (vision, tools) depend on what that provider supports.
 
