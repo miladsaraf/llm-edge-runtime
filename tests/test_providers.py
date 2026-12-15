@@ -148,3 +148,24 @@ def test_probe_provider_success_and_error_paths(monkeypatch):
     out = probe_provider("https://provider.example.com")
     assert out["ok"] is False
     assert out["error"].startswith("Cannot reach")
+
+    def bad_json(req, timeout=0):
+        return _FakeResponse(b"not json at all")
+
+    monkeypatch.setattr(providers_mod.urllib.request, "urlopen", bad_json)
+    out = probe_provider("https://provider.example.com")
+    assert out["ok"] is False
+    assert out["error"]
+
+
+def test_provider_save_tolerates_chmod_failure(tmp_path, monkeypatch):
+    # Restricting the file to 0600 is best-effort: filesystems that reject
+    # chmod must not turn a successful save into a failure.
+    def raising_chmod(self, *args, **kwargs):
+        raise OSError("chmod unsupported")
+
+    monkeypatch.setattr(providers_mod.Path, "chmod", raising_chmod)
+    store = ProviderStore(tmp_path / "providers.json")
+    saved = store.upsert({"name": "P", "base_url": "https://example.com", "model": "m"})
+    assert saved["id"] == "p"
+    assert ProviderStore(tmp_path / "providers.json").list()[0]["model"] == "m"
