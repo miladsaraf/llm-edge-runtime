@@ -103,7 +103,7 @@ def build_parser() -> argparse.ArgumentParser:
     # pull (Ollama)
     p_pull = sub.add_parser("pull", help="Download a model via Ollama.")
     p_pull.add_argument("model", help="Model name (e.g. llama3.2:3b, qwen2.5:7b).")
-    p_pull.add_argument("--endpoint", default="http://127.0.0.1:11434", help="Ollama endpoint.")
+    p_pull.add_argument("--endpoint", default="", help="Ollama endpoint (default: OLLAMA_HOST or http://127.0.0.1:11434).")
 
     # bench
     p_bench = sub.add_parser("bench", help="Quick throughput benchmark.")
@@ -184,8 +184,11 @@ def _models(args: argparse.Namespace) -> int:
 
 def _pull(args: argparse.Namespace) -> int:
     import subprocess
+    env = os.environ.copy()
+    if args.endpoint:
+        env["OLLAMA_HOST"] = args.endpoint
     try:
-        result = subprocess.run(["ollama", "pull", args.model], check=True, capture_output=True, text=True)
+        result = subprocess.run(["ollama", "pull", args.model], check=True, capture_output=True, text=True, env=env)
         print(result.stdout)
         return 0
     except FileNotFoundError:
