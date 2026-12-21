@@ -24,7 +24,7 @@ from . import __version__
 from .backends import BackendError, check_health
 from .cache import PromptCache
 from .agent_tools import builtin_tool_schemas, is_builtin_call, _resolve as _resolve_workspace_path
-from .memory import MemoryStore, extract_memory_intents, resolve_memory_scope, clean_name_value
+from .memory import MemoryStore, extract_memory_intent, extract_memory_intents, resolve_memory_scope, clean_name_value
 from .profiler import HardwareProfile, RuntimePlan, build_runtime_plan, recommend_models
 from .providers import ProviderStore, probe_provider
 from .runtime import generate_reply, stream_reply, hydrate_messages
