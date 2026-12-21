@@ -1,11 +1,19 @@
 """Measure gateway overhead (no model involved): idle RSS of the demo server and prompt-cache hit latency."""
-import os, statistics, subprocess, sys, tempfile, time
+import os
+import statistics
+import subprocess
+import sys
+import tempfile
+import time
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 from llm_edge_runtime import MemoryStore, PromptCache, build_runtime_plan, detect_hardware
 from llm_edge_runtime.runtime import generate_reply
 
-hw = detect_hardware(); plan = build_runtime_plan(hw)
-d = tempfile.mkdtemp(); cache = PromptCache(d + "/c.db"); mem = MemoryStore(d + "/m.db")
+hw = detect_hardware()
+plan = build_runtime_plan(hw)
+d = tempfile.mkdtemp()
+cache = PromptCache(d + "/c.db")
+mem = MemoryStore(d + "/m.db")
 msg = [{"role": "user", "content": "What is the Blue Card threshold?"}]
 generate_reply("demo", "m", msg, plan, temperature=0.2, cache=cache, memory_store=mem)
 ts = []

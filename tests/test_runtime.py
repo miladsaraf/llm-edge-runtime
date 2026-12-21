@@ -1,4 +1,6 @@
-import json, threading, urllib.request
+import json
+import threading
+import urllib.request
 from llm_edge_runtime import ChatStore, HardwareProfile, MemoryStore, PromptCache, build_runtime_plan, detect_datanito_stack, detect_hardware
 from llm_edge_runtime.runtime import generate_reply
 from llm_edge_runtime.server import create_server
@@ -10,7 +12,8 @@ def test_headroom_and_stack():
     assert plan.ram_budget_gb <= 5.0 and len(detect_datanito_stack()) == 4 and is_safe_public_url("http://127.0.0.1:8080") is False
 
 def test_cache_memory_and_temperature_clamping(tmp_path):
-    hw = detect_hardware(); plan = build_runtime_plan(hw)
+    hw = detect_hardware()
+    plan = build_runtime_plan(hw)
     cache, mem = PromptCache(str(tmp_path / "c.db")), MemoryStore(str(tmp_path / "m.db"))
     mem.upsert("region", "EU", pinned=True)
     r1 = generate_reply("demo", "datanito-oss-1:1.5b-iq4_xs", [{"role": "user", "content": "Hi"}], plan, temperature=0.2, cache=cache, memory_store=mem)
@@ -18,7 +21,9 @@ def test_cache_memory_and_temperature_clamping(tmp_path):
     assert not r1.cached and r2.cached and r2.tokens_saved > 0
 
 def test_server_projects_and_sse(tmp_path):
-    hw = detect_hardware(); plan = build_runtime_plan(hw); store = ChatStore(str(tmp_path / "s.db"))
+    hw = detect_hardware()
+    plan = build_runtime_plan(hw)
+    store = ChatStore(str(tmp_path / "s.db"))
     store.create_chat("Berlin Launch", project="Project")
     assert len(store.list_chats(project="Project")) == 1
     srv = create_server("127.0.0.1", 0, "demo", "datanito-oss-1:1.5b-iq4_xs", hw, plan, store)
@@ -28,9 +33,11 @@ def test_server_projects_and_sse(tmp_path):
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/v1/stack", timeout=5) as r:
             assert len(json.loads(r.read().decode("utf-8"))["stack"]) == 4
         req = urllib.request.Request(f"http://127.0.0.1:{port}/v1/chat/completions", data=json.dumps({"messages": [{"role": "user", "content": "Hi"}], "stream": True}).encode("utf-8"), headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=5) as resp: sse = resp.read().decode("utf-8")
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            sse = resp.read().decode("utf-8")
         assert "data: " in sse and "[DONE]" in sse
-    finally: srv.shutdown()
+    finally:
+        srv.shutdown()
 
 
 def test_prompt_echo_replies_are_not_cached():
@@ -121,7 +128,8 @@ def test_name_is_canonical_and_cleaned(tmp_path):
 
 
 def test_legacy_scopes_and_duplicate_names_are_migrated(tmp_path):
-    import sqlite3, time
+    import sqlite3
+    import time
     from llm_edge_runtime.memory import MemoryStore
     db = str(tmp_path / "legacy.db")
     con = sqlite3.connect(db)
@@ -136,7 +144,8 @@ def test_legacy_scopes_and_duplicate_names_are_migrated(tmp_path):
         ("Global", "preference", "the user prefers dark mode", now - 5),
     ]
     con.executemany("INSERT INTO memories (scope, key, value, updated_at) VALUES (?, ?, ?, ?)", rows)
-    con.commit(); con.close()
+    con.commit()
+    con.close()
 
     mem = MemoryStore(db)
     scopes = {m["scope"] for m in mem.list_memories()}
@@ -218,7 +227,8 @@ def test_generic_refusal_detection_and_cache_guard(tmp_path):
     import sqlite3
     con = sqlite3.connect(str(tmp_path / "c.db"))
     con.execute("INSERT OR REPLACE INTO prompt_cache VALUES ('k3','m','p',\"I don't know how to help you with that.\",'',10,1,0,0)")
-    con.commit(); con.close()
+    con.commit()
+    con.close()
     cache2 = PromptCache(str(tmp_path / "c.db"))
     assert cache2.get("k3") is None
 
@@ -295,7 +305,7 @@ def test_agent_tools_absolute_path_reanchor(tmp_path, monkeypatch):
 def test_pinned_chats_sort_first(tmp_path):
     from llm_edge_runtime.storage import ChatStore
     store = ChatStore(str(tmp_path / "chat.db"))
-    a = store.create_chat("older")
+    store.create_chat("older")
     b = store.create_chat("pinned one")
     store.set_pinned(b, True)
     titles = [c["title"] for c in store.list_chats()]
@@ -431,7 +441,8 @@ def test_should_think_causal_and_cache_prune(tmp_path):
         "INSERT INTO prompt_cache VALUES (?,?,?,?,?,10,1,?,?)",
         [(f"k{i}", "m", "p", "r", "", i, i) for i in range(2005)],
     )
-    con.commit(); con.close()
+    con.commit()
+    con.close()
     cache.put("new", "m", "p", "real answer")
     assert cache.stats()["entries"] <= 2000
 

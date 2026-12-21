@@ -111,7 +111,6 @@ def run_tui(
         top_p = 0.9
         max_tokens = 1024
         show_thinking = True
-        use_cache = True
         hist = []
         hist_idx = -1
         q: "queue.Queue[dict[str, Any]]" = queue.Queue()

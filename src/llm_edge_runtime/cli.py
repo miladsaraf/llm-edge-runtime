@@ -206,7 +206,7 @@ def _chat(args: argparse.Namespace) -> int:
 
     hw = detect_hardware()
     plan = build_runtime_plan(hw, mode=args.mode, max_ram_gb=args.max_ram_gb)
-    store, cache, mem, skills = ChatStore(), PromptCache(), MemoryStore(), SkillRegistry()
+    _, cache, mem, skills = ChatStore(), PromptCache(), MemoryStore(), SkillRegistry()
 
     response_format = None
     if args.json:
@@ -250,7 +250,7 @@ def _chat(args: argparse.Namespace) -> int:
 def _bench(args: argparse.Namespace) -> int:
     hw = detect_hardware()
     plan = build_runtime_plan(hw, mode=args.mode, max_ram_gb=args.max_ram_gb)
-    store, cache, mem, skills = ChatStore(), PromptCache(), MemoryStore(), SkillRegistry()
+    _, cache, mem, skills = ChatStore(), PromptCache(), MemoryStore(), SkillRegistry()
 
     print(f"Benchmarking {args.model} on {args.backend} ({args.runs} runs, {args.max_tokens} max tokens)")
     print(f"Hardware: {hw.cpu_cores}c, {hw.total_ram_gb:.1f}GB RAM, {hw.accelerator}")
