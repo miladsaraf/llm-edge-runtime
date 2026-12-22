@@ -25,7 +25,7 @@ from .backends import BACKEND_NAMES, check_health
 from .cache import PromptCache
 from .memory import MemoryStore
 from .profiler import build_runtime_plan, detect_hardware, recommend_models
-from .runtime import generate_reply
+from .runtime import generate_reply, stream_reply
 from .skills import SkillRegistry, detect_datanito_stack
 from .storage import ChatStore
 
@@ -222,11 +222,54 @@ def _chat(args: argparse.Namespace) -> int:
 
     enable_thinking = not args.no_thinking
 
-    if args.stream:
-        # Streaming not fully implemented for CLI chat yet; fall back to non-streaming
-        pass
-
     try:
+        if args.stream:
+            reasoning_started = False
+            reasoning_closed = False
+            reply_written = False
+            final: dict = {}
+            for ev in stream_reply(
+                args.backend, args.model, [{"role": "user", "content": prompt}], plan,
+                temperature=args.temperature, top_p=args.top_p, max_tokens=args.max_tokens,
+                show_thinking=enable_thinking, endpoint=args.endpoint, cache=cache,
+                memory_store=mem, skill_registry=skills, use_cache=True,
+                response_format=response_format, timeout=args.backend_timeout,
+                enable_thinking=enable_thinking,
+                chat_template_kwargs={"enable_thinking": enable_thinking},
+            ):
+                event_type = ev.get("type")
+                if event_type == "reasoning":
+                    if enable_thinking:
+                        if not reasoning_started:
+                            sys.stdout.write("<think>\n")
+                            reasoning_started = True
+                        sys.stdout.write(ev.get("content", ""))
+                        sys.stdout.flush()
+                elif event_type == "delta":
+                    if reasoning_started and not reasoning_closed:
+                        sys.stdout.write("\n</think>\n\n")
+                        reasoning_closed = True
+                    sys.stdout.write(ev.get("content", ""))
+                    sys.stdout.flush()
+                    reply_written = True
+                elif event_type == "final":
+                    final = ev
+            if reasoning_started and not reasoning_closed:
+                sys.stdout.write("\n</think>\n\n")
+                reasoning_closed = True
+            if not reply_written and final.get("reply"):
+                sys.stdout.write(final["reply"])
+                reply_written = True
+            if reply_written or reasoning_started:
+                sys.stdout.write("\n")
+                sys.stdout.flush()
+            tool_calls = final.get("tool_calls") or []
+            if tool_calls:
+                print("\n--- Tool calls ---", file=sys.stderr)
+                for tc in tool_calls:
+                    print(f"  {tc['function']['name']}: {tc['function']['arguments']}", file=sys.stderr)
+            return 0
+
         res = generate_reply(
             args.backend, args.model, [{"role": "user", "content": prompt}], plan,
             temperature=args.temperature, top_p=args.top_p, max_tokens=args.max_tokens,
