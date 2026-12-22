@@ -55,3 +55,45 @@ def test_pull_propagates_ollama_failure(monkeypatch, capsys):
 
     assert main(["pull", "llama3.2:3b"]) == 7
     assert "pull failed" in capsys.readouterr().err
+
+
+def test_chat_stream_writes_deltas_reasoning_and_tool_calls(monkeypatch, capsys):
+    events = [
+        {"type": "reasoning", "content": "let me "},
+        {"type": "reasoning", "content": "think"},
+        {"type": "delta", "content": "Hel"},
+        {"type": "delta", "content": "lo"},
+        {
+            "type": "final",
+            "reply": "Hello",
+            "tool_calls": [{"function": {"name": "read_file", "arguments": '{"path": "a.txt"}'}}],
+        },
+    ]
+
+    def fake_stream(*args, **kwargs):
+        yield from events
+
+    def unexpected_generate_reply(*args, **kwargs):
+        raise AssertionError("generate_reply must not run when --stream is set")
+
+    monkeypatch.setattr("llm_edge_runtime.cli.stream_reply", fake_stream)
+    monkeypatch.setattr("llm_edge_runtime.cli.generate_reply", unexpected_generate_reply)
+
+    assert main(["chat", "hi", "--stream"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == "<think>\nlet me think\n</think>\n\nHello\n"
+    assert "Tool calls" in captured.err and "read_file" in captured.err
+
+
+def test_chat_stream_respects_no_thinking(monkeypatch, capsys):
+    def fake_stream(*args, **kwargs):
+        yield {"type": "reasoning", "content": "hidden"}
+        yield {"type": "delta", "content": "Visible"}
+        yield {"type": "final", "reply": "Visible", "tool_calls": []}
+
+    monkeypatch.setattr("llm_edge_runtime.cli.stream_reply", fake_stream)
+
+    assert main(["chat", "hi", "--stream", "--no-thinking"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == "Visible\n"
+    assert "hidden" not in captured.out
