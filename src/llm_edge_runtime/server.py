@@ -97,6 +97,17 @@ def _openai_error(message: str, etype: str = "invalid_request_error", code: Opti
     return {"error": {"message": message, "type": etype, "code": code or etype, "param": None}}, status
 
 
+def _parse_max_results(value: Any) -> int:
+    if value is None or value == "":
+        return 5
+    if isinstance(value, bool) or isinstance(value, float):
+        raise ValueError("max_results must be an integer")
+    try:
+        return int(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("max_results must be an integer") from exc
+
+
 def create_server(
     host: str,
     port: int,
@@ -254,7 +265,12 @@ def create_server(
                     if not query:
                         self._send_json(400, {"ok": False, "error": "Missing 'q'"})
                         return
-                    self._send_json(200, search_web(query, int(qs.get("max_results", ["5"])[0] or 5)))
+                    try:
+                        max_results = _parse_max_results(qs.get("max_results", ["5"])[0])
+                    except ValueError as exc:
+                        self._send_openai_error(400, str(exc), "invalid_request_error", "invalid_parameter")
+                        return
+                    self._send_json(200, search_web(query, max_results))
                     return
                 if path == "/v1/models":
                     with state_lock:
@@ -378,7 +394,12 @@ def create_server(
                     if not query:
                         self._send_json(400, {"ok": False, "error": "Missing 'q'"})
                         return
-                    self._send_json(200, search_web(query, int(body.get("max_results") or 5)))
+                    try:
+                        max_results = _parse_max_results(body.get("max_results"))
+                    except ValueError as exc:
+                        self._send_openai_error(400, str(exc), "invalid_request_error", "invalid_parameter")
+                        return
+                    self._send_json(200, search_web(query, max_results))
                     return
                 if path == "/v1/chats":
                     cid = store.create_chat(str(body.get("title", "New Chat")), str(body.get("project", "Global")))
