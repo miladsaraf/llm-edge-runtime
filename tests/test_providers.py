@@ -158,6 +158,23 @@ def test_probe_provider_success_and_error_paths(monkeypatch):
     assert out["error"]
 
 
+def test_probe_provider_rejects_malformed_payload_shapes(monkeypatch):
+    def respond_with(payload):
+        def urlopen(req, timeout=0):
+            return _FakeResponse(json.dumps(payload).encode())
+        return urlopen
+
+    monkeypatch.setattr(providers_mod.urllib.request, "urlopen", respond_with(["not", "an", "object"]))
+    out = probe_provider("https://provider.example.com")
+    assert out["ok"] is False and out["models"] == []
+    assert "JSON object" in out["error"]
+
+    monkeypatch.setattr(providers_mod.urllib.request, "urlopen", respond_with({"data": {"id": "gpt-x"}}))
+    out = probe_provider("https://provider.example.com")
+    assert out["ok"] is False and out["models"] == []
+    assert "'data' must be a list" in out["error"]
+
+
 def test_provider_save_tolerates_chmod_failure(tmp_path, monkeypatch):
     # Restricting the file to 0600 is best-effort: filesystems that reject
     # chmod must not turn a successful save into a failure.

@@ -138,7 +138,12 @@ def probe_provider(base_url: str, api_key: str = "", timeout: float = 8.0) -> di
         req = urllib.request.Request(url, headers=headers, method="GET")
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             body = json.loads(resp.read(4 * 1024 * 1024).decode("utf-8", "replace") or "{}")
-        models = [str(m.get("id", "")) for m in body.get("data", []) if isinstance(m, dict) and m.get("id")]
+        if not isinstance(body, dict):
+            return {"ok": False, "models": [], "latency_ms": 0.0, "error": "Unexpected response: expected a JSON object"}
+        data = body.get("data", [])
+        if not isinstance(data, list):
+            return {"ok": False, "models": [], "latency_ms": 0.0, "error": "Unexpected response: 'data' must be a list"}
+        models = [str(m.get("id", "")) for m in data if isinstance(m, dict) and m.get("id")]
         return {"ok": True, "models": models, "latency_ms": round((time.perf_counter() - started) * 1000, 1), "error": ""}
     except urllib.error.HTTPError as exc:
         detail = exc.read(512).decode("utf-8", "replace")
