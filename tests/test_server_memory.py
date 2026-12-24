@@ -60,3 +60,41 @@ def test_web_search_rejects_non_integer_max_results(tmp_path):
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_chat_rejects_malformed_sampling_params_with_400(tmp_path):
+    hw = detect_hardware()
+    plan = build_runtime_plan(hw)
+    store = ChatStore(str(tmp_path / "s.db"))
+    srv = create_server("127.0.0.1", 0, "demo", "datanito-oss-1:1.5b-iq4_xs", hw, plan, store)
+    port = srv.server_address[1]
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        cases = [
+            ({"temperature": "hot"}, "temperature"),
+            ({"temperature": None}, "temperature"),
+            ({"temperature": float("nan")}, "temperature"),
+            ({"top_p": "wide"}, "top_p"),
+            ({"frequency_penalty": False}, "frequency_penalty"),
+            ({"max_tokens": None}, "max_tokens"),
+            ({"max_tokens": 10.5}, "max_tokens"),
+            ({"max_tokens": True}, "max_tokens"),
+        ]
+        for extra, field in cases:
+            payload = {"messages": [{"role": "user", "content": "hi"}], **extra}
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/v1/chat/completions",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+            )
+            try:
+                urllib.request.urlopen(req, timeout=5)
+                raise AssertionError(f"expected HTTP 400 for {extra!r}")
+            except urllib.error.HTTPError as exc:
+                assert exc.code == 400, (extra, exc.code)
+                error = json.loads(exc.read().decode("utf-8"))["error"]
+                assert error["code"] == "invalid_parameter"
+                assert field in error["message"]
+    finally:
+        srv.shutdown()
+        srv.server_close()
