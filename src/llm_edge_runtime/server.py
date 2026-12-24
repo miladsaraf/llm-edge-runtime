@@ -10,6 +10,7 @@ Design notes:
 from __future__ import annotations
 
 import json
+import math
 import os
 import sys
 import threading
@@ -106,6 +107,23 @@ def _parse_max_results(value: Any) -> int:
         return int(value)
     except (TypeError, ValueError) as exc:
         raise ValueError("max_results must be an integer") from exc
+
+
+def _parse_float_param(body: dict[str, Any], name: str, default: float) -> float:
+    value = body.get(name, default)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{name} must be a finite number")
+    result = float(value)
+    if not math.isfinite(result):
+        raise ValueError(f"{name} must be a finite number")
+    return result
+
+
+def _parse_int_param(body: dict[str, Any], name: str, default: int) -> int:
+    value = body.get(name, default)
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"{name} must be an integer")
+    return value
 
 
 def create_server(
@@ -608,10 +626,14 @@ def create_server(
             if chat_id and not regenerate:
                 stored = store.get_messages(chat_id) or []
                 messages = hydrate_messages(messages, stored)
-            temperature = float(body.get("temperature", 0.4))
-            top_p = float(body.get("top_p", 0.9))
-            frequency_penalty = max(0.0, min(2.0, float(body.get("frequency_penalty", 0.2))))
-            max_tokens = int(body.get("max_tokens", 1024))
+            try:
+                temperature = _parse_float_param(body, "temperature", 0.4)
+                top_p = _parse_float_param(body, "top_p", 0.9)
+                frequency_penalty = max(0.0, min(2.0, _parse_float_param(body, "frequency_penalty", 0.2)))
+                max_tokens = _parse_int_param(body, "max_tokens", 1024)
+            except ValueError as exc:
+                self._send_openai_error(400, f"Invalid parameter: {exc}", "invalid_request_error", "invalid_parameter")
+                return
             if max_tokens < 2048 and not (isinstance(body.get("response_format"), dict) and body["response_format"].get("type") == "json_schema"):
                 max_tokens = 2048  # long-form answers (posts, essays) truncate below this
             show_thinking = bool(body.get("show_thinking", True))
