@@ -97,3 +97,26 @@ def test_chat_stream_respects_no_thinking(monkeypatch, capsys):
     captured = capsys.readouterr()
     assert captured.out == "Visible\n"
     assert "hidden" not in captured.out
+
+
+def test_models_command_prints_recommended_models(monkeypatch, capsys):
+    from llm_edge_runtime.profiler import ModelPreset
+
+    preset = ModelPreset(
+        "datanito-oss-1:1.5b-iq4_xs",
+        "Datanito-OSS-1 1.5B (Ultra-Light, default)",
+        "IQ4_XS",
+        1.5,
+        True,
+        True,
+        "Default model.",
+    )
+    monkeypatch.setattr("llm_edge_runtime.cli.detect_hardware", lambda: object())
+    monkeypatch.setattr("llm_edge_runtime.cli.build_runtime_plan", lambda *args, **kwargs: object())
+    monkeypatch.setattr("llm_edge_runtime.cli.recommend_models", lambda *args, **kwargs: [preset])
+
+    assert main(["models"]) == 0
+    output = capsys.readouterr().out
+    assert output.startswith("datanito-oss-1:1.5b-iq4_xs")
+    assert "1.5GB" in output and "IQ4_XS" in output
+    assert "Datanito-OSS-1 1.5B (Ultra-Light, default)" in output

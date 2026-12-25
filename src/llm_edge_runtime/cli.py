@@ -177,8 +177,7 @@ def _models(args: argparse.Namespace) -> int:
     hw = detect_hardware()
     plan = build_runtime_plan(hw, mode=args.mode, max_ram_gb=args.max_ram_gb)
     for m in recommend_models(hw, plan):
-        d = m.to_dict()
-        print(f"{d['name']:30}  {d['size_gb']:>5.1f}GB  {d['quant']:>6}  {d['backend']}  {'✓' if d['fits'] else '✗'}")
+        print(f"{m.id:32}  {m.min_ram_gb:>5.1f}GB  {m.quant:>6}  {m.label}")
     return 0
 
 
