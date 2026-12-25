@@ -71,6 +71,32 @@ def test_get_expires_entries_after_ttl(tmp_path):
         cache.close()
 
 
+def test_put_refreshes_existing_entry_ttl_and_hit_count(tmp_path):
+    db = tmp_path / "cache.db"
+    cache = PromptCache(str(db), ttl_seconds=60)
+    try:
+        key = cache.make_key("m", [{"role": "user", "content": "hi"}], 0.0)
+        cache.put(key, "m", "hi", "old reply")
+        assert cache.get(key) is not None
+
+        conn = sqlite3.connect(db)
+        conn.execute(
+            "UPDATE prompt_cache SET created_at = ? WHERE cache_key = ?",
+            (time.time() - 3600, key),
+        )
+        conn.commit()
+        conn.close()
+
+        # Re-putting a key must refresh its expiry and reset stale hit counts.
+        cache.put(key, "m", "hi", "new reply")
+        hit = cache.get(key)
+        assert hit is not None and hit.reply == "new reply"
+        assert hit.hit_count == 2
+        assert cache.stats() == {"entries": 1, "cache_hits": 1, "tokens_saved": hit.tokens_saved}
+    finally:
+        cache.close()
+
+
 def test_clear_and_close(tmp_path):
     cache = PromptCache(str(tmp_path / "cache.db"))
     for text in ("one", "two"):

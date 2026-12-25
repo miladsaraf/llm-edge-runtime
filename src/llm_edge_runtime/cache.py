@@ -123,8 +123,9 @@ class PromptCache:
             self._conn.execute(
                 """INSERT INTO prompt_cache (cache_key, model, prompt_preview, reply, reasoning, tokens_saved, hit_count, created_at, last_hit_at)
                    VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)
-                   ON CONFLICT(cache_key) DO UPDATE SET reply=excluded.reply, reasoning=excluded.reasoning,
-                       tokens_saved=excluded.tokens_saved, last_hit_at=excluded.last_hit_at""",
+                   ON CONFLICT(cache_key) DO UPDATE SET model=excluded.model, prompt_preview=excluded.prompt_preview,
+                       reply=excluded.reply, reasoning=excluded.reasoning, tokens_saved=excluded.tokens_saved,
+                       hit_count=1, created_at=excluded.created_at, last_hit_at=excluded.last_hit_at""",
                 (cache_key, model, prompt_preview[:120], reply, reasoning, est, now, now),
             )
             self._conn.commit()
