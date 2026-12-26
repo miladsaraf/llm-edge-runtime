@@ -164,6 +164,27 @@ def test_recall_answer_is_deterministic(tmp_path):
     assert mem.recall_answer("what is datanito?") is None
 
 
+def test_project_memories_are_isolated_and_case_normalized(tmp_path):
+    from llm_edge_runtime.memory import MemoryStore
+    mem = MemoryStore(str(tmp_path / "mem.db"))
+    mem.upsert("preference", "dark mode", scope="Alpha")
+    mem.upsert("preference", "light mode", scope="Beta")
+
+    assert mem.recall_answer("what do you know about me?", project_scope="alpha") == (
+        "Here's what I know: you prefer dark mode."
+    )
+    assert mem.recall_answer("what do you know about me?", project_scope="BETA") == (
+        "Here's what I know: you prefer light mode."
+    )
+    assert mem.recall_answer("what do you know about me?", project_scope="gamma") is None
+
+    alpha_block = mem.render_system_block(project_scope="ALPHA", query="preference")
+    assert "dark mode" in alpha_block and "light mode" not in alpha_block
+    beta_block = mem.render_system_block(project_scope="beta", query="preference")
+    assert "light mode" in beta_block and "dark mode" not in beta_block
+    assert mem.render_system_block(query="my preference") == ""
+
+
 def test_memory_scope_resolution_and_im_capture(tmp_path, monkeypatch):
     from llm_edge_runtime.memory import extract_memory_intent, resolve_memory_scope
     assert resolve_memory_scope("global", "MyProj") == "global"

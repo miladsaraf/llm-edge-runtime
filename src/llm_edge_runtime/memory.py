@@ -425,10 +425,29 @@ class MemoryStore:
             self._conn.commit()
             return cur.rowcount > 0
 
+    @staticmethod
+    def _norm_project_scope(project_scope: Optional[str]) -> Optional[str]:
+        return (project_scope or "").strip().lower() or None
+
+    def _visible_memories(self, project_scope: Optional[str] = None) -> list[dict[str, Any]]:
+        """Enabled global rows plus the current project, with the project value winning per key."""
+        project = self._norm_project_scope(project_scope)
+        best: dict[str, dict[str, Any]] = {}
+        for it in self.list_memories(enabled_only=True):
+            scope = self._norm_scope(it["scope"])
+            if scope != "global" and scope != project:
+                continue
+            key = self._norm_key(it["key"])
+            cur = best.get(key)
+            if cur is None or (scope == project and self._norm_scope(cur["scope"]) != project):
+                best[key] = it
+        return list(best.values())
+
     def canonical_name(self, project_scope: Optional[str] = None) -> Optional[str]:
         """The single remembered name, project override first."""
         rows = self.list_memories(enabled_only=True)
-        scopes = [self._norm_scope(project_scope)] if project_scope else []
+        project = self._norm_project_scope(project_scope)
+        scopes = [project] if project else []
         ordered: list[dict[str, Any]] = []
         for scope in scopes:
             ordered.extend(r for r in rows if self._norm_scope(r["scope"]) == scope)
@@ -454,7 +473,7 @@ class MemoryStore:
             facts: list[str] = []
             if name:
                 facts.append(f"your name is {name}")
-            for it in self.list_memories(enabled_only=True):
+            for it in self._visible_memories(project_scope):
                 if self._is_name_key(it["key"]):
                     continue
                 sentence = _memory_sentence(it)
@@ -479,19 +498,9 @@ class MemoryStore:
         not a bullet list, because a bare list at the end of a system prompt
         reads like the start of the reply.
         """
-        items = self.list_memories(enabled_only=True)
-        candidates: list[dict[str, Any]] = []
         # De-duplicate the same key across scopes: the project value wins, then
         # the newest (list order is pinned-first, then updated_at DESC).
-        best: dict[str, dict[str, Any]] = {}
-        for it in items:
-            if it["scope"] != "global" and not (project_scope and it["scope"] == project_scope):
-                continue
-            key = it["key"].strip().lower()
-            cur = best.get(key)
-            if cur is None or (project_scope and it["scope"] == project_scope and cur["scope"] != project_scope):
-                best[key] = it
-        candidates = list(best.values())
+        candidates = self._visible_memories(project_scope)
 
         q = (query or "").strip().lower()
         terms = [t for t in re.findall(r"[a-z0-9']{3,}", q) if t not in _MEMORY_STOPWORDS]
