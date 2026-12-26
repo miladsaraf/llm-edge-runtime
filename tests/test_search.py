@@ -168,3 +168,48 @@ def test_search_web_missing_query():
     out = S.search_web("   ")
     assert out["ok"] is False
     assert out["error"] == "Missing search query"
+
+
+# -- curl fallback SSRF redirect handling -----------------------------------------
+
+def _fake_curl(monkeypatch, hops):
+    from types import SimpleNamespace
+
+    calls = []
+
+    def fake_run(cmd, capture_output=True, timeout=None):
+        calls.append(cmd)
+        status, next_url, body = hops[cmd[-1]]
+        with open(cmd[cmd.index("-o") + 1], "wb") as f:
+            f.write(body)
+        return SimpleNamespace(returncode=0, stdout=f"{status}\t{next_url}\n".encode("utf-8"), stderr=b"")
+
+    monkeypatch.setattr(S.shutil, "which", lambda _: "/usr/bin/curl")
+    monkeypatch.setattr(S.subprocess, "run", fake_run)
+    monkeypatch.setattr(S, "resolve_host_ips", lambda host: [S.ipaddress.ip_address("93.184.216.34")])
+    return calls
+
+
+def test_curl_fallback_blocks_internal_redirect_before_connecting(monkeypatch):
+    calls = _fake_curl(monkeypatch, {
+        "https://public.example/start": (302, "http://127.0.0.1:8080/admin", b""),
+    })
+    text, url, err = S._fetch_via_curl("https://public.example/start", 4000, 262144)
+    assert text == "" and url == ""
+    assert "Blocked" in err
+    assert len(calls) == 1
+    assert "-L" not in calls[0]
+    assert calls[0][-1] == "https://public.example/start"
+
+
+def test_curl_fallback_follows_public_redirect_and_truncates_body(monkeypatch):
+    calls = _fake_curl(monkeypatch, {
+        "https://public.example/start": (301, "https://public.example/final", b"<html>moving</html>"),
+        "https://public.example/final": (200, "", b"<html><body>" + b"x" * 5000 + b"</body></html>"),
+    })
+    text, url, err = S._fetch_via_curl("https://public.example/start", 4000, 100)
+    assert err == ""
+    assert url == "https://public.example/final"
+    assert len(text) <= 100 and "x" in text
+    assert [c[-1] for c in calls] == ["https://public.example/start", "https://public.example/final"]
+    assert all("-L" not in c for c in calls)

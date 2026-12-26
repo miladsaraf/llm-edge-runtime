@@ -22,6 +22,7 @@ import socket
 import ssl
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -235,35 +236,60 @@ def _read_capped(resp: Any, max_bytes: int) -> bytes:
     return b"".join(chunks)
 
 
+_CURL_REDIRECT_CODES = frozenset({"301", "302", "303", "307", "308"})
+_CURL_MAX_REDIRECTS = 3
+
+
 def _fetch_via_curl(url: str, max_chars: int, max_bytes: int) -> tuple[str, str, str]:
     """Fallback page fetch via curl (browser TLS passes bot walls Python hits).
 
-    The effective URL after redirects is re-checked against the SSRF policy.
+    Redirects are followed one hop at a time so every target is checked
+    against the SSRF policy *before* curl connects, instead of letting
+    ``-L`` reach an internal host first and validating only the final URL.
     """
     curl = shutil.which("curl")
     if not curl:
         return "", "", "curl not available"
     ua = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    deadline = time.monotonic() + 35.0
+    current = url
     try:
-        proc = subprocess.run(
-            [curl, "-sL", "-m", "25", "--max-redirs", "3", "-A", ua,
-             "-H", "Accept-Language: en-US,en;q=0.9", "-w", "\n__EFFECTIVE__%{url_effective}", url],
-            capture_output=True, timeout=35)
+        with tempfile.TemporaryDirectory(prefix="llm-edge-curl-") as tmpdir:
+            body_path = os.path.join(tmpdir, "body")
+            for _ in range(_CURL_MAX_REDIRECTS + 1):
+                if not is_safe_public_url(current):
+                    return "", "", "Blocked: redirect landed on a non-public URL."
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return "", "", "curl failed: timed out"
+                try:
+                    proc = subprocess.run(
+                        [curl, "-sS", "-m", str(max(1, int(remaining))), "--max-redirs", "0",
+                         "--proto", "=http,https", "-A", ua,
+                         "-H", "Accept-Language: en-US,en;q=0.9", "-o", body_path,
+                         "-w", "%{http_code}\t%{redirect_url}", current],
+                        capture_output=True, timeout=remaining)
+                except Exception as exc:  # noqa: BLE001
+                    return "", "", f"curl failed: {exc}"
+                if proc.returncode != 0:
+                    return "", "", f"curl exit {proc.returncode}"
+                meta = proc.stdout.decode("utf-8", "replace").strip().split("\t", 1)
+                status = meta[0].strip()
+                next_url = meta[1].strip() if len(meta) > 1 else ""
+                if status in _CURL_REDIRECT_CODES and next_url:
+                    current = next_url
+                    continue
+                try:
+                    with open(body_path, "rb") as f:
+                        body = f.read(max_bytes)
+                except OSError as exc:
+                    return "", "", f"curl failed: {exc}"
+                text_raw = body.decode("utf-8", "replace")
+                cleaned = re.sub(r"<[^>]+>", " ", re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", text_raw, flags=re.S | re.I))
+                return re.sub(r"\s+", " ", cleaned).strip()[:max_chars], current, ""
+            return "", "", "curl failed: too many redirects"
     except Exception as exc:  # noqa: BLE001
         return "", "", f"curl failed: {exc}"
-    if proc.returncode != 0:
-        return "", "", f"curl exit {proc.returncode}"
-    body = proc.stdout[:max_bytes + 2048]
-    effective = ""
-    marker = body.rfind(b"__EFFECTIVE__")
-    if marker >= 0:
-        effective = body[marker + len(b"__EFFECTIVE__"):].decode("utf-8", "replace").strip()
-        body = body[:marker]
-    if effective and not is_safe_public_url(effective):
-        return "", "", "Blocked: redirect landed on a non-public URL."
-    text_raw = body.decode("utf-8", "replace")
-    cleaned = re.sub(r"<[^>]+>", " ", re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", text_raw, flags=re.S | re.I))
-    return re.sub(r"\s+", " ", cleaned).strip()[:max_chars], effective, ""
 
 
 def fetch_web_context(url: str, max_chars: int = MAX_CONTEXT_CHARS, max_bytes: int = MAX_FETCH_BYTES) -> dict[str, Any]:
