@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/banner.jpg" alt="LLM Edge Runtime by Datanito — private local AI workstation" width="100%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/miladsaraf/llm-edge-runtime/main/assets/banner.jpg" alt="LLM Edge Runtime by Datanito — private local AI workstation" width="100%"></p>
 
 <p align="center">
   <a href="https://github.com/miladsaraf/llm-edge-runtime/actions/workflows/ci.yml"><img src="https://github.com/miladsaraf/llm-edge-runtime/actions/workflows/ci.yml/badge.svg" alt="tests"></a>
@@ -10,19 +10,19 @@
   <a href="https://huggingface.co/datanito/Datanito-OSS-1-1.5B"><img src="https://img.shields.io/badge/model-Datanito--OSS--1--1.5B-yellow?style=flat-square" alt="Model on Hugging Face"></a>
 </p>
 
-<p align="center"><b>English</b> | <a href="README.de.md">Deutsch</a> · <a href="docs/de/README.md">Deutsche Kurzbeschreibung</a></p>
+<p align="center"><b>English</b> | <a href="https://github.com/miladsaraf/llm-edge-runtime/blob/main/README.de.md">Deutsch</a> · <a href="https://github.com/miladsaraf/llm-edge-runtime/blob/main/docs/de/README.md">Deutsche Kurzbeschreibung</a></p>
 
 <p align="center"><b>Your own AI lab, on your own machine.</b><br>
 A private local AI workstation by <a href="https://datanito.com">Datanito</a> — chat with persistent memory, inspect images, search the web, run permission-gated file tools, and plug in any OpenAI-compatible model. Nothing leaves your computer unless you ask it to.</p>
 
-<p align="center"><img src="docs/llm-edge-runtime.gif" alt="LLM Edge Runtime demo: local chat, agent file creation, grounded web search and theme switching — dark themed, monospace font, results shown in terminal style" width="100%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/miladsaraf/llm-edge-runtime/main/docs/llm-edge-runtime.gif" alt="LLM Edge Runtime demo: local chat, agent file creation, grounded web search and theme switching — dark themed, monospace font, results shown in terminal style" width="100%"></p>
 
 <details>
 <summary>UI preview &amp; WebM demo</summary>
 
-<p align="center"><img src="assets/ui.png" alt="LLM Edge Runtime web UI: sidebar, chat composer and starter prompts" width="100%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/miladsaraf/llm-edge-runtime/main/assets/ui.png" alt="LLM Edge Runtime web UI: sidebar, chat composer and starter prompts" width="100%"></p>
 
-<p align="center"><a href="assets/demo.webm">Watch the demo (WebM)</a></p>
+<p align="center"><a href="https://raw.githubusercontent.com/miladsaraf/llm-edge-runtime/main/assets/demo.webm">Watch the demo (WebM)</a></p>
 
 </details>
 
@@ -42,7 +42,7 @@ LLM Edge Runtime sits in front of your model server — `llama.cpp`, Ollama, vLL
 | **Drop-in OpenAI API** | `/v1/chat/completions` with SSE streaming, prompt cache, zero runtime dependencies, and `127.0.0.1` binding by default |
 | **Guardrails stack-ready** | Detects the Datanito privacy, RAG grounding, and agent oversight packages when installed |
 
-<p align="center"><img src="assets/flow.svg" alt="Architecture: surfaces, runtime core, agent tools, backends" width="100%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/miladsaraf/llm-edge-runtime/main/assets/flow.svg" alt="Architecture: surfaces, runtime core, agent tools, backends" width="100%"></p>
 
 ## Quick start
 
@@ -60,7 +60,7 @@ llama-server -m datanito-oss-1-1.5b-iq4_xs.gguf --mmproj datanito-oss-1-1.5b.mmp
 ```bash
 curl -fsSL https://raw.githubusercontent.com/miladsaraf/llm-edge-runtime/main/install.sh | sh
 # …or manually:
-pip install git+https://github.com/miladsaraf/llm-edge-runtime.git
+pip install llm-edge-runtime
 llm-edge doctor   # hardware, RAM plan, recommended backend command
 llm-edge up --backend llamacpp --endpoint http://127.0.0.1:8080 --model datanito-oss-1:1.5b-iq4_xs
 ```
@@ -103,7 +103,7 @@ Keys are stored only in `~/.llm-edge-runtime/providers.json` (mode `0600`), mask
 
 The runtime adds no GPU work of its own — speed comes from reuse and routing: `cache_prompt` KV reuse across turns, an exact-match prompt cache (repeat questions answer in ~0.0s), effort routing that skips reasoning tokens on simple prompts, and a RAM governor (`q8_0` KV cache, flash attention, plan-sized batches). The stack runs across **NVIDIA (CUDA), AMD (ROCm/Vulkan), Intel GPUs, Apple Silicon (Metal), and CPU-only machines** on Linux, macOS, and Windows through `llama.cpp`, Ollama, vLLM, or a remote provider — the governor detects available RAM/VRAM and sizes budgets accordingly. On a 16 GB baseline machine, the bundled 1.5B answers simple turns in ~1s and generates at **~40 tok/s median (measured 37–44 tok/s on this baseline)**; long-form writing and images are slower. The gateway's own overhead with the demo backend (no model) is measured below — reproduce with `python benchmarks/bench.py`:
 
-<p align="center"><img src="assets/benchmark.svg" alt="Measured gateway overhead" width="100%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/miladsaraf/llm-edge-runtime/main/assets/benchmark.svg" alt="Measured gateway overhead" width="100%"></p>
 
 ## How it compares
 
@@ -124,7 +124,7 @@ The runtime adds no GPU work of its own — speed comes from reuse and routing: 
 - **Ask-first permissions:** mutating operations can require explicit Allow/Deny confirmation in the composer before anything changes.
 - **Hardened fetching:** SSRF-guarded web fetch/search (public-IP checks, redirect re-validation, size caps); secrets and PII-shaped text are rejected from memory.
 - **Provider keys stay local:** stored with `0600` permissions, masked in API responses, and never logged.
-- **EU-ready:** designed for GDPR-aligned local processing (data stays on your infrastructure) and EU AI Act transparency documented in the model card. See [SECURITY.md](SECURITY.md) for reporting and the full security model.
+- **EU-ready:** designed for GDPR-aligned local processing (data stays on your infrastructure) and EU AI Act transparency documented in the model card. See [SECURITY.md](https://github.com/miladsaraf/llm-edge-runtime/blob/main/SECURITY.md) for reporting and the full security model.
 
 ## Models
 
@@ -159,6 +159,6 @@ Built by [Datanito](https://datanito.com) — applied AI, local models, and agen
 
 ## License
 
-Apache-2.0. Copyright (c) 2026 [Milad Saraf](https://miladsaraf.com), [Datanito](https://datanito.com). See [LICENSE](LICENSE). The code is Apache-2.0; the LLM Edge Runtime and Datanito names and logo are reserved trademarks (see [NOTICE](NOTICE)) and may not be reused to brand a derivative work. Questions and security reports: info@miladsaraf.com (see [SECURITY.md](SECURITY.md)).
+Apache-2.0. Copyright (c) 2026 [Milad Saraf](https://miladsaraf.com), [Datanito](https://datanito.com). See [LICENSE](https://github.com/miladsaraf/llm-edge-runtime/blob/main/LICENSE). The code is Apache-2.0; the LLM Edge Runtime and Datanito names and logo are reserved trademarks (see [NOTICE](https://github.com/miladsaraf/llm-edge-runtime/blob/main/NOTICE)) and may not be reused to brand a derivative work. Questions and security reports: info@miladsaraf.com (see [SECURITY.md](https://github.com/miladsaraf/llm-edge-runtime/blob/main/SECURITY.md)).
 
 *Attribution & roadmap: Datanito-OSS-1 1.5B is a fine-tune of Qwen/Qwen3.5-2B (Apache-2.0); full provenance on its Hugging Face card. Larger sizes are planned for a later release; only the 1.5B is released.*
