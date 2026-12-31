@@ -186,3 +186,37 @@ def test_provider_save_tolerates_chmod_failure(tmp_path, monkeypatch):
     saved = store.upsert({"name": "P", "base_url": "https://example.com", "model": "m"})
     assert saved["id"] == "p"
     assert ProviderStore(tmp_path / "providers.json").list()[0]["model"] == "m"
+
+
+def test_provider_api_key_persistence_and_masking(tmp_path):
+    """Verify API keys are persisted but masked in list() output."""
+    store = ProviderStore(tmp_path / "providers.json")
+    
+    # Add a provider with a secret key
+    saved = store.upsert({
+        "name": "TestProvider",
+        "base_url": "https://api.test.com",
+        "model": "test-model",
+        "api_key": "sk-super-secret-key-12345"
+    })
+    provider_id = saved.get("id", "test-provider")
+    
+    # Raw storage should have the key
+    raw = store.raw(provider_id)
+    assert raw is not None, f"Provider with id '{provider_id}' not found"
+    assert raw["api_key"] == "sk-super-secret-key-12345"
+    
+    # list() should mask the key
+    listed = store.list()
+    assert listed[0]["api_key_set"] is True
+    assert "api_key" not in listed[0]
+    
+    # Updating without api_key should preserve existing key
+    updated = store.upsert({
+        "id": provider_id,
+        "name": "TestProvider Updated",
+        "base_url": "https://api.test.com",
+        "model": "test-model-v2"
+    })
+    assert updated["api_key_set"] is True
+    assert store.raw(provider_id)["api_key"] == "sk-super-secret-key-12345"
