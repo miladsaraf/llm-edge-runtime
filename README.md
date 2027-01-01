@@ -1,6 +1,7 @@
 <p align="center"><img src="https://raw.githubusercontent.com/miladsaraf/llm-edge-runtime/main/assets/banner.jpg" alt="LLM Edge Runtime by Datanito — private local AI workstation" width="100%"></p>
 
 <p align="center">
+  <a href="https://pypi.org/project/llm-edge-runtime/"><img src="https://img.shields.io/pypi/v/llm-edge-runtime?color=3776ab&label=pypi" alt="pypi"></a>
   <a href="https://github.com/miladsaraf/llm-edge-runtime/actions/workflows/ci.yml"><img src="https://github.com/miladsaraf/llm-edge-runtime/actions/workflows/ci.yml/badge.svg" alt="tests"></a>
   <img src="https://img.shields.io/badge/version-1.0.0-2563eb?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/python-3.9%2B-3776ab?style=flat-square" alt="Python">
@@ -151,7 +152,17 @@ The runtime adds no GPU work of its own — speed comes from reuse and routing: 
 - Remote providers are used as-is: quality, latency, cost, and data handling follow that provider's terms.
 - No authentication by default; if you bind beyond localhost, set `--api-key` behind a proper reverse proxy.
 - The prompt cache returns stored answers for identical prompts; regenerate bypasses it, and answers that must always be fresh should disable the cache.
-- Not on PyPI yet; install from GitHub.
+
+## Ecosystem / Related Tools
+
+All packages are on PyPI:
+
+| Package | PyPI | Description |
+| :-- | :-- | :-- |
+| [llm-pii-shield](https://pypi.org/project/llm-pii-shield/) | pip install llm-pii-shield | Zero-dependency PII & secret redaction for LLM prompts |
+| [rag-eval-gate](https://pypi.org/project/rag-grounding-gate/) | pip install rag-grounding-gate | CI gate for citation, numeric grounding, and prompt-injection checks |
+| [agent-approval](https://pypi.org/project/agent-approval/) | pip install agent-approval | Human-in-the-loop sign-off for agent tool calls, hash-chained audit log |
+| [pqc-cbom-scan](https://pypi.org/project/pqc-cbom-scan/) | pip install pqc-cbom-scan | Post-quantum cryptography inventory (CBOM) & NIST IR 8547 readiness |
 
 ## By Datanito
 
